@@ -33,7 +33,7 @@
                     padding: 8px 0 96px;
                     font-size: 15px;
                     line-height: 1.5;
-                    container-type: inline-size;
+                    container: page / inline-size;
                 }
                 #ssaf * {
                     box-sizing: border-box;
@@ -374,6 +374,7 @@
                     font-variant-numeric: tabular-nums;
                 }
                 #ssaf #ssafStart input,
+                #ssaf .every input,
                 #ssaf .field :is(input:not([type='range']), select) {
                     display: block;
                     width: 100%;
@@ -387,6 +388,7 @@
                     border-radius: 9px;
                 }
                 #ssaf #ssafStart input:focus,
+                #ssaf .every input:focus,
                 #ssaf .field :is(input:not([type='range']), select):focus {
                     outline: 0;
                     border-color: var(--accent);
@@ -407,6 +409,17 @@
                 #ssaf .fields .field select:hover:enabled {
                     border-color: var(--accent);
                     background-color: var(--raise);
+                }
+                #ssaf .every input {
+                    flex: none;
+                    width: 50px;
+                    padding: 5px 4px;
+                    text-align: center;
+                    appearance: textfield;
+                    -moz-appearance: textfield;
+                }
+                #ssaf .every input::-webkit-inner-spin-button {
+                    display: none;
                 }
                 /* Newer browsers let the opened list be styled too; the others open their own. */
                 @supports (appearance: base-select) {
@@ -536,7 +549,7 @@
                 /* The two columns: settings, and the preview, which stays in view. */
                 #ssaf .cols {
                     display: grid;
-                    grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+                    grid-template-columns: minmax(0, 1fr) clamp(300px, 42%, 400px);
                     gap: 16px;
                     align-items: start;
                 }
@@ -565,10 +578,87 @@
                 #ssaf .chance {
                     display: flex;
                     align-items: center;
-                    gap: 10px;
+                    gap: 8px;
                     font-size: 14px;
                     color: var(--dim);
                     cursor: pointer;
+                }
+                /* "Random" makes room for its time: the switch slides left, and the time comes in behind it. */
+                #ssaf .chancehead {
+                    flex-wrap: nowrap;
+                    gap: 0;
+                }
+                #ssaf .chancehead h3 {
+                    flex: 1;
+                }
+                #ssaf .every {
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                    max-width: 0;
+                    padding: 4px 0;
+                    overflow: hidden;
+                    visibility: hidden;
+                    opacity: 0;
+                    white-space: nowrap;
+                    font-size: 14px;
+                    color: var(--dim);
+                }
+                #ssaf .every.open {
+                    max-width: 210px;
+                    padding: 4px 0 4px 12px;
+                    visibility: visible;
+                    opacity: 1;
+                }
+                #ssaf.drawn .every {
+                    transition:
+                        max-width 0.4s cubic-bezier(0.3, 0, 0.2, 1),
+                        max-height 0.4s cubic-bezier(0.3, 0, 0.2, 1),
+                        padding 0.4s cubic-bezier(0.3, 0, 0.2, 1),
+                        opacity 0.4s,
+                        visibility 0.4s;
+                }
+                #ssaf #ssafClock {
+                    container: clock / inline-size;
+                }
+                @container page (min-width: 721px) and (max-width: 770px) {
+                    /* Still four in a row, so the names get a little less room. */
+                    #ssaf .opts[data-pick='MaxAge'] button {
+                        padding-left: 3px;
+                        padding-right: 3px;
+                        font-size: 13px;
+                    }
+                }
+                @container clock (max-width: 405px) {
+                    #ssaf .chance,
+                    #ssaf .every {
+                        gap: 6px;
+                        font-size: 13px;
+                    }
+                    #ssaf .every.open {
+                        padding-left: 10px;
+                    }
+                    #ssaf .every input {
+                        width: 44px;
+                    }
+                }
+                @container clock (max-width: 365px) {
+                    /* No room beside the switch: the time opens on a line of its own. */
+                    #ssaf .chancehead {
+                        flex-wrap: wrap;
+                    }
+                    #ssaf .every {
+                        flex: 0 0 100%;
+                        justify-content: flex-end;
+                        max-width: none;
+                        max-height: 0;
+                        padding: 0;
+                    }
+                    #ssaf .every.open {
+                        max-width: none;
+                        max-height: 60px;
+                        padding: 8px 0 4px;
+                    }
                 }
                 #ssaf .chancenote {
                     margin: 0 0 10px;
@@ -1199,8 +1289,9 @@
                     color: var(--dim);
                     font-size: 13.5px;
                 }
-                #ssafShow.full.idle {
-                    cursor: none;
+                #ssafShow.full.idle,
+                #ssafShow.full.idle * {
+                    cursor: none !important;
                 }
                 #ssafShow.full.idle .panel {
                     opacity: 0;
@@ -1208,7 +1299,7 @@
                 }
 
                 /* Narrow windows and phones. */
-                @container (max-width: 720px) {
+                @container page (max-width: 720px) {
                     #ssaf .global {
                         flex: 1 1 100%;
                         max-width: none;
@@ -1225,7 +1316,7 @@
                         grid-template-columns: repeat(2, minmax(0, 1fr));
                     }
                 }
-                @container (max-width: 560px) {
+                @container page (max-width: 560px) {
                     #ssaf .opts.four b {
                         font-size: 12px;
                     }
@@ -1410,7 +1501,7 @@
                                     <div>
                                         <section class="card" id="ssafClock">
                                             <h2>Clock</h2>
-                                            <div class="blockedhead" style="margin-top: 0">
+                                            <div class="blockedhead chancehead" style="margin-top: 0">
                                                 <h3>Face</h3>
                                                 <label class="chance">
                                                     Random
@@ -1421,17 +1512,27 @@
                                                         aria-label="Random face"
                                                     />
                                                 </label>
+                                                <label class="every" data-needs="ClockRandomFace">
+                                                    Switch every
+                                                    <input
+                                                        type="number"
+                                                        data-key="ClockFaceMinutes"
+                                                        min="0"
+                                                        max="1440"
+                                                        step="1"
+                                                        required
+                                                        aria-label="Minutes between faces"
+                                                    />
+                                                    min.
+                                                </label>
                                             </div>
                                             <div class="fold bare" data-needs="ClockRandomFace">
                                                 <div>
-                                                    <p class="note chancenote">
-                                                        Changes at every start and every 15 minutes. Click one to leave
-                                                        it out.
-                                                    </p>
+                                                    <p class="note chancenote" data-note="ClockFaceMinutes"></p>
                                                 </div>
                                             </div>
                                             <div class="opts four" data-pick="ClockFace"></div>
-                                            <div class="blockedhead">
+                                            <div class="blockedhead chancehead">
                                                 <h3>Background</h3>
                                                 <label class="chance">
                                                     Random
@@ -1442,13 +1543,23 @@
                                                         aria-label="Random background"
                                                     />
                                                 </label>
+                                                <label class="every" data-needs="ClockRandomBackground">
+                                                    Switch every
+                                                    <input
+                                                        type="number"
+                                                        data-key="ClockBackgroundMinutes"
+                                                        min="0"
+                                                        max="1440"
+                                                        step="1"
+                                                        required
+                                                        aria-label="Minutes between backgrounds"
+                                                    />
+                                                    min.
+                                                </label>
                                             </div>
                                             <div class="fold bare" data-needs="ClockRandomBackground">
                                                 <div>
-                                                    <p class="note chancenote">
-                                                        Changes at every start and every 15 minutes. Click one to leave
-                                                        it out.
-                                                    </p>
+                                                    <p class="note chancenote" data-note="ClockBackgroundMinutes"></p>
                                                 </div>
                                             </div>
                                             <div class="opts four" data-pick="ClockBackground"></div>
@@ -3022,8 +3133,14 @@
                             else if (input !== document.activeElement || input.type === 'range')
                                 input.value = input.dataset.per ? value / input.dataset.per : value;
                         });
+                        all('[data-note]').forEach(function (note) {
+                            note.textContent =
+                                (s[note.dataset.note]
+                                    ? 'Also changes at every start.'
+                                    : 'At 0, changes only at every start.') + ' Click one to leave it out.';
+                        });
                         // Folds up settings that have no effect, keeping their values.
-                        all('.fold').forEach(function (fold) {
+                        all('.fold, .every').forEach(function (fold) {
                             const { unless, needs } = fold.dataset;
                             // "Key=Value" needs one certain choice.
                             const [key, value] = (needs || '').split('=');
@@ -3031,7 +3148,7 @@
                             const open = !(unless && s[unless]) && !!met;
                             fold.classList.toggle('open', open);
                             // One inside another that is shut is out of reach too.
-                            const reach = !fold.closest('.fold:not(.open)');
+                            const reach = !fold.closest('.fold:not(.open), .every:not(.open)');
                             fold.querySelectorAll('input, select').forEach(input => {
                                 input.disabled = !reach;
                             });

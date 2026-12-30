@@ -1,5 +1,12 @@
 # Changes
 
+## 2.3.0
+On the Stars background a little astronaut and a little alien now come by in turns, each in nine moods. They float in, hover for a few seconds beside the clock and leave again. Their balloons, biscuits, tools and other things drift by themselves, the alien sometimes arrives in its flying saucer, and once in a while the two meet.
+
+The mouse pointer is always hidden while the screensaver runs, so it cannot burn into an OLED screen.
+
+A random face or background now has a time of its own: beside each Random switch you choose after how many minutes it changes. With 0 it changes only when the screensaver starts.
+
 ## 2.2.0
 Clock only: a clock instead of pictures, with eight faces (horizontal, vertical, flip, in words, analogue, rings, dots and the sun's path), four backgrounds and eight colours. It can also show the date, seconds, a greeting, the phase of the moon, the week, the time in another place and the days until a day you choose. No artwork is loaded while it is on. The Sky background is a small landscape that follows the hour: the view glides past hills and a cottage and back, a minute each way, so nothing stays in one place. The sun and the moon cross the sky, clouds drift by, birds and now and then a plane pass, and at night the cottage's windows light up at random times.
 

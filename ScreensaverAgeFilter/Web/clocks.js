@@ -5,6 +5,8 @@
 (function () {
     'use strict';
 
+    const source = document.currentScript.src; // the plugin's address, for the pictures
+
     // Every word on the clock, together so they can be translated.
     const TEXT = {
         mornings: ['Good night', 'Good morning', 'Good afternoon', 'Good evening'],
@@ -159,7 +161,6 @@
         /* Jellyfin's logo screensaver runs underneath and is not seen. */
         .ssaf-clocks .logoScreenSaver {
             background: #000;
-            cursor: none;
         }
         .ssaf-clocks .logoScreenSaverImage {
             display: none;
@@ -1639,6 +1640,508 @@
         drawSome();
     }
 
+    // ---- Visitors on the Stars background
+
+    // An astronaut and an alien in nine moods each, cut into parts by tools/cut-visitors.mjs. Each part is its kind, its place and size in
+    // the picture, and its place from the middle of the body. A "swing" part also has the point it hangs on.
+    const cast = {};
+    cast.astronaut = {
+        curious: [
+            ['body', 389, 224, 196, 197, -98, -98],
+            ['slip', 620, 442, 47, 46, 72, 83]
+        ],
+        wave: [
+            ['body', 327, 0, 190, 218, -95, -109],
+            ['float', 518, 442, 51, 55, 67, 1]
+        ],
+        photo: [
+            ['body', 519, 0, 184, 218, -92, -109],
+            ['swing', 571, 442, 47, 47, 54, 44, 34, 2]
+        ],
+        nap: [
+            ['body', 587, 224, 180, 195, -90, -97],
+            ['rise', 279, 613, 14, 13, 33, -73],
+            ['rise', 260, 613, 17, 16, 48, -94],
+            ['rise', 220, 613, 20, 20, 69, -115]
+        ],
+        balloons: [
+            ['body', 0, 442, 144, 169, -72, -84],
+            ['swing', 146, 442, 116, 140, -122, -165, 71, 142],
+            ['swing', 264, 442, 97, 137, 28, -161, 36, 139]
+        ],
+        book: [
+            ['body', 167, 0, 158, 220, -79, -110],
+            ['float', 0, 613, 74, 42, -128, -53],
+            ['float', 744, 442, 35, 43, -108, 11]
+        ],
+        snack: [
+            ['body', 0, 224, 184, 216, -92, -108],
+            ['float', 76, 613, 39, 39, 85, -112],
+            ['float', 363, 442, 61, 72, 63, -40],
+            ['float', 242, 613, 16, 19, 110, -52],
+            ['float', 194, 613, 24, 21, 94, 84],
+            ['float', 117, 613, 27, 28, 40, -59]
+        ],
+        music: [
+            ['body', 0, 0, 165, 222, -82, -111],
+            ['hum', 426, 442, 90, 67, 34, -106],
+            ['rise', 146, 613, 18, 28, -109, -16],
+            ['rise', 166, 613, 26, 26, 69, -1],
+            ['hum', 669, 442, 73, 44, -132, 34]
+        ],
+        wonder: [['body', 186, 224, 201, 207, -100, -103]]
+    };
+
+    cast.alien = {
+        repair: [
+            ['body', 0, 554, 228, 235, -114, -117],
+            ['glint', 315, 791, 30, 30, 9, 102]
+        ],
+        saucer: [['body', 0, 0, 276, 291, -138, -145]],
+        dance: [
+            ['body', 478, 0, 192, 261, -96, -130],
+            ['glint', 193, 791, 58, 32, -83, 37],
+            ['glint', 153, 791, 38, 36, 62, 3]
+        ],
+        hug: [
+            ['body', 548, 293, 175, 251, -87, -125],
+            ['squish', 0, 791, 79, 66, 4, -58, 33, 66]
+        ],
+        calm: [
+            ['body', 0, 293, 196, 259, -98, -129],
+            ['glint', 288, 791, 25, 31, -88, -51],
+            ['glint', 347, 791, 28, 27, 52, -95],
+            ['glint', 377, 791, 20, 19, -75, -21],
+            ['glint', 418, 791, 12, 11, -75, -67],
+            ['glint', 432, 791, 12, 11, 69, -67],
+            ['glint', 446, 791, 12, 11, 57, -18]
+        ],
+        catch: [
+            ['body', 371, 293, 175, 255, -87, -127],
+            ['swing', 509, 554, 78, 89, -152, -83, 73, 76],
+            ['dart', 655, 554, 80, 70, 51, -110]
+        ],
+        selfie: [
+            ['body', 278, 0, 198, 268, -99, -134],
+            ['glint', 253, 791, 33, 32, -76, -122],
+            ['swing', 408, 554, 99, 111, -138, -125, 56, 113]
+        ],
+        tumble: [
+            ['body', 230, 554, 176, 229, -88, -114],
+            ['glint', 589, 554, 64, 78, -117, 5]
+        ],
+        garden: [
+            ['body', 198, 293, 171, 256, -85, -128],
+            ['pour', 81, 791, 70, 61, -115, -87],
+            ['drip', 399, 791, 17, 18, -47, -47]
+        ]
+    };
+
+    const pictures = {}; // the picture with all parts of each visitor, loaded when the first one comes
+    const moods = {}; // for each visitor, the moods that have not had their turn yet
+    let latest = Math.random() < 0.5 ? 'alien' : 'astronaut';
+
+    /** Tells where the clock is, in hundredths of the screen's width. Without a clock it is a dot in the middle. */
+    function clockPlace(box) {
+        const unit = box.clientWidth / 100;
+        const outer = box.getBoundingClientRect();
+        const content = box.parentNode.querySelector('.content');
+        const clock = content && content.getBoundingClientRect();
+        if (!clock || !clock.width) return { left: 50, right: 50, top: 0, bottom: 0 };
+        return {
+            left: (clock.left - outer.left) / unit,
+            right: (clock.right - outer.left) / unit,
+            top: (clock.top - outer.top) / unit,
+            bottom: (clock.bottom - outer.top) / unit
+        };
+    }
+
+    /**
+     * Finds a place beside the clock and beside the visitors that are there already ("others"), or else low on the
+     * screen, in hundredths of the screen's width. With others and no room there is no place.
+     */
+    function freePlace(box, wide, high, others) {
+        const between = (low, top) => low + Math.random() * (top - low);
+        const tall = (box.clientHeight / box.clientWidth) * 100;
+        const clock = clockPlace(box);
+        let sides = [
+            [1, clock.left - 1],
+            [clock.right + 1, 99]
+        ];
+        others.forEach(other => {
+            const parts = [];
+            sides.forEach(side => {
+                if (other.x < side[0] || other.x > side[1]) return parts.push(side);
+                parts.push([side[0], other.x - other.wide / 2 - 2], [other.x + other.wide / 2 + 2, side[1]]);
+            });
+            sides = parts;
+        });
+        sides = sides.filter(side => side[1] - side[0] >= wide);
+        if (sides.length) {
+            const side = sides[Math.floor(Math.random() * sides.length)];
+            return {
+                x: between(side[0] + wide / 2, side[1] - wide / 2),
+                y: between(Math.min(tall * 0.36, tall - high / 2 - 1), tall - high / 2 - 1)
+            };
+        }
+        if (others.length) return null;
+        // No room beside the clock: below it, and if there is little room there too, it only peeps in.
+        const x = Math.random() < 0.5 ? between(wide / 2 + 1, 22) : between(78, 99 - wide / 2);
+        return { x: x, y: Math.min(tall - high * 0.1, Math.max(tall - high / 2 - 1, clock.bottom + high / 2 + 1)) };
+    }
+
+    /**
+     * Lets a visitor step aside when the clock comes to stand where it hovers, as after a change of size or face.
+     * "stand" is the layer around the visitor, and "place" is where it is now.
+     */
+    function keepClear(box, stand, place) {
+        const from = [place.x, place.y];
+        let last = '';
+        const timer = setInterval(() => {
+            if (!stand.isConnected) return clearInterval(timer);
+            const clock = clockPlace(box);
+            const now = [clock.left, clock.right, clock.bottom].map(Math.round).join();
+            if (now === last) return;
+            last = now;
+            const covered =
+                clock.right > place.x - place.wide / 2 + 1 &&
+                clock.left < place.x + place.wide / 2 - 1 &&
+                clock.bottom > place.y - place.high / 2 + 1 &&
+                clock.top < place.y + place.high / 2 - 1;
+            if (!covered) return;
+            const others = box.guests.filter(guest => guest !== place);
+            const free = freePlace(box, place.wide, place.high, others) || freePlace(box, place.wide, place.high, []);
+            place.x = free.x;
+            place.y = free.y;
+            stand.style.transform = `translate(${(place.x - from[0]).toFixed(2)}em, ${(place.y - from[1]).toFixed(2)}em)`;
+        }, 500);
+    }
+
+    /**
+     * Lets a visitor float in from below, hover for a few seconds and float out again. Loose things come after, each
+     * with a drift of its own. Everything is in em, which is a hundredth of the screen's width here. Gives how long
+     * the visit lasts, or 0 when there is no room beside another visitor.
+     */
+    function sendVisitor(box, who) {
+        const between = (low, high) => low + Math.random() * (high - low);
+        const either = () => (Math.random() < 0.5 ? -1 : 1);
+        if (!moods[who] || !moods[who].length) moods[who] = Object.keys(cast[who]).sort(() => Math.random() - 0.5);
+        const mood = moods[who][moods[who].length - 1];
+        const parts = cast[who][mood];
+        const scale = between(0.056, 0.068); // how large a dot of the picture is
+        // The room it needs to both sides of its middle, with some to spare for its movements.
+        const reach = side =>
+            2 * Math.max(...parts.map(part => Math.max(-part[5 + side], part[5 + side] + part[3 + side])));
+        const [wide, high] = [(reach(0) + 16) * scale, (reach(1) + 10) * scale];
+        box.guests = box.guests || [];
+        const place = freePlace(box, wide, high, box.guests);
+        if (!place) return 0;
+        place.wide = wide;
+        place.high = high;
+        box.guests.push(place);
+        moods[who].pop();
+        const tall = (box.clientHeight / box.clientWidth) * 100;
+        const flies = mood === 'saucer';
+        const [come, stay, leave] = flies
+            ? [between(4500, 5500), between(9000, 12000), between(2600, 3200)]
+            : [between(6500, 8000), between(9000, 13000), between(6500, 8000)];
+        const whole = come + stay + leave;
+        const [here, gone] = [come / whole, (come + stay) / whole];
+        const arrive = 'cubic-bezier(0.15, 0.6, 0.35, 1)';
+        const depart = flies ? 'cubic-bezier(0.7, -0.15, 0.9, 0.5)' : 'cubic-bezier(0.6, 0, 0.85, 0.5)';
+
+        /** Moves something in, a little further while it hovers, and out. */
+        const travel = (node, steps) =>
+            node.animate(
+                [
+                    { transform: steps[0], offset: 0, easing: arrive },
+                    { transform: steps[1], offset: here, easing: 'ease-in-out' },
+                    { transform: steps[2], offset: gone, easing: depart },
+                    { transform: steps[3], offset: 1 }
+                ],
+                { duration: whole, fill: 'both' }
+            );
+        /** Repeats a small movement to and fro. */
+        const sway = (node, from, to, seconds) =>
+            node.animate([{ transform: from }, { transform: to }], {
+                duration: seconds * 1000,
+                delay: -between(0, seconds * 2000),
+                iterations: Infinity,
+                direction: 'alternate',
+                easing: 'ease-in-out'
+            });
+        /** Repeats a movement in one direction, from its start. */
+        const repeat = (node, steps, seconds, late) =>
+            node.animate(steps, {
+                duration: seconds * 1000,
+                delay: (late || 0) * 1000,
+                iterations: Infinity,
+                fill: 'both'
+            });
+        const layer = parent => {
+            const node = add(parent, 'div');
+            node.style.cssText = 'right:auto;bottom:auto;width:0;height:0;will-change:transform';
+            return node;
+        };
+        /** Draws one part of the picture where it belongs. */
+        const draw = (parent, part) => {
+            const [, left, top, wide, high, x, y] = part;
+            const canvas = add(parent, 'canvas');
+            canvas.width = wide;
+            canvas.height = high;
+            canvas.getContext('2d').drawImage(pictures[who], left, top, wide, high, 0, 0, wide, high);
+            canvas.style.cssText = `position:absolute;left:${x * scale}em;top:${y * scale}em;width:${wide * scale}em;height:${high * scale}em`;
+            if (part.length > 7) canvas.style.transformOrigin = `${part[7] * scale}em ${part[8] * scale}em`;
+            return canvas;
+        };
+        /** Makes a round soft light around a spot of the picture. */
+        const light = (parent, x, y, size, colors) => {
+            const node = add(parent, 'div');
+            node.style.cssText = `right:auto;bottom:auto;width:${size}em;height:${size}em;left:${x * scale - size / 2}em;top:${y * scale - size / 2}em;background:radial-gradient(closest-side, ${colors}, transparent)`;
+            return node;
+        };
+
+        const stand = layer(box);
+        stand.className = 'visitor ' + who;
+        stand.style.fontSize = 'var(--u)';
+        stand.style.transition = 'transform 2.5s ease-in-out';
+        const visitor = layer(stand);
+        const at = (x, y) => `translate(${x.toFixed(2)}em, ${y.toFixed(2)}em)`;
+        // It comes from the outer side and leaves there, so that it does not pass behind the clock.
+        const clock = clockPlace(box);
+        const outward = place.x < (clock.left + clock.right) / 2 ? -1 : 1;
+        const slant = mood === 'calm' ? 0 : outward * between(2, 8);
+        const under = tall + 270 * scale;
+        const side = place.x < 50 ? -1 : 1; // the nearer side of the screen
+        const outside = 50 + side * (50 + 160 * scale);
+        const up = mood === 'balloons'; // the balloons carry it off over the top
+        const hover = at(place.x + either() * between(0.5, 1.5), place.y - between(0.4, 1.2));
+        travel(
+            visitor,
+            flies
+                ? // The flying saucer comes from the side and shoots away over the top.
+                  [at(outside, place.y - 8), at(place.x, place.y), hover, at(outside, -170 * scale)]
+                : [
+                      at(place.x + slant, under),
+                      at(place.x, place.y),
+                      hover,
+                      at(place.x + slant * 0.8, up ? -260 * scale : under)
+                  ]
+        ).onfinish = () => {
+            stand.remove();
+            box.guests.splice(box.guests.indexOf(place), 1);
+        };
+        keepClear(box, stand, place);
+
+        // The body turns slowly on its way. What it holds on a string swings along with it.
+        const tilt = mood === 'calm' ? 0 : flies ? -side * 14 : either() * between(8, 20);
+        const body = layer(visitor);
+        travel(body, [
+            `rotate(${tilt}deg)`,
+            'rotate(0deg)',
+            `rotate(${-tilt * 0.15}deg)`,
+            `rotate(${up ? 0 : -tilt}deg)`
+        ]);
+        const breath = layer(body);
+        // How far it rocks to and fro, and how long that takes.
+        const [rock, pace] = { music: [2.5, 1.5], dance: [7, 1.1], calm: [0, 4], saucer: [2, 2.4] }[mood] || [
+            3,
+            between(3.6, 5)
+        ];
+        if (mood === 'tumble') repeat(breath, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], 9);
+        else sway(breath, `translateY(-0.35em) rotate(${-rock}deg)`, `translateY(0.35em) rotate(${rock}deg)`, pace);
+
+        if (mood === 'calm') {
+            // The light around its head breathes slowly.
+            const halo = light(breath, 0, -60, 220 * scale, 'rgba(255,240,170,0.3), rgba(255,236,160,0.12) 60%');
+            halo.animate([{ opacity: 0.1 }, { opacity: 1 }], {
+                duration: 3600,
+                iterations: Infinity,
+                direction: 'alternate',
+                easing: 'ease-in-out'
+            });
+        }
+        let hanging = null; // the last thing that hangs on it, such as the phone on its stick
+        parts.forEach(part => {
+            if (part[0] !== 'swing') return;
+            hanging = layer(breath);
+            hanging.style.transformOrigin = `${(part[5] + part[7]) * scale}em ${(part[6] + part[8]) * scale}em`;
+            draw(hanging, part);
+            sway(hanging, 'rotate(-5deg)', 'rotate(6deg)', between(2.2, 3.4));
+        });
+        draw(breath, parts[0]);
+        if (flies)
+            // Its three engines flicker, each in its own time.
+            [-78, 0, 78].forEach(x =>
+                light(
+                    breath,
+                    x,
+                    x ? 100 : 112,
+                    70 * scale,
+                    'rgba(255,214,120,0.75), rgba(255,200,90,0.25) 50%'
+                ).animate([{ opacity: 0.15 }, { opacity: 0.9 }], {
+                    duration: between(420, 760),
+                    iterations: Infinity,
+                    direction: 'alternate',
+                    easing: 'ease-in-out'
+                })
+            );
+
+        let turn = 0;
+        parts.slice(1).forEach(part => {
+            const kind = part[0];
+            if (kind === 'swing') return;
+            if (kind === 'squish') {
+                // The little friend in its arms stretches with joy. It only grows, so that no gap shows below it.
+                sway(draw(breath, part), 'scale(1)', 'scale(1.02, 1.07)', 0.7);
+                return;
+            }
+            if (kind === 'glint') {
+                // Sparkles, signals and lines of movement light up in their place, one after the other.
+                repeat(
+                    draw(breath, part),
+                    [
+                        { opacity: 0, transform: 'scale(0.6)' },
+                        { opacity: 1, transform: 'scale(1)', offset: 0.25 },
+                        { opacity: 1, transform: 'scale(1)', offset: 0.6 },
+                        { opacity: 0, transform: 'scale(0.9)' }
+                    ],
+                    2.6,
+                    turn++ * 0.7
+                );
+                return;
+            }
+            const loose = layer(visitor);
+            const off = () => at(either() * between(1, 5), between(3, 9));
+            const calm = kind === 'pour' || kind === 'drip'; // these two stay above the plant together
+            travel(
+                loose,
+                calm
+                    ? [at(-3, 6), at(0, 0), at(0, 0), at(-3, 6)]
+                    : [off(), at(0, 0), at(either() * between(0.2, 0.9), either() * between(0.2, 0.7)), off()]
+            );
+            const canvas = draw(loose, part);
+            if (kind === 'rise')
+                // Notes and the letters of sleep go up and fade, one after the other.
+                repeat(
+                    canvas,
+                    [
+                        { transform: at(-0.3, 0.8), opacity: 0 },
+                        { transform: at(0.2, -0.2), opacity: 1, offset: 0.3 },
+                        { transform: at(-0.1, -1), opacity: 1, offset: 0.6 },
+                        { transform: at(0.5, -2.2), opacity: 0 }
+                    ],
+                    4.2,
+                    turn++ * 0.9
+                );
+            else if (kind === 'hum') sway(canvas, at(-0.2, 0.35), at(0.25, -0.35) + ' rotate(3deg)', between(1.7, 2.4));
+            else if (kind === 'slip')
+                // The biscuit gets away each time the hand comes near.
+                sway(canvas, 'rotate(-12deg)', at(1.7, 0.6) + ' rotate(38deg)', 3.2);
+            else if (kind === 'dart')
+                // The shooting star comes down to the hand, waits a moment and is off again.
+                repeat(
+                    canvas,
+                    [
+                        { transform: at(9, -5), opacity: 0, easing: 'ease-out' },
+                        { transform: at(0, 0), opacity: 1, offset: 0.3, easing: 'ease-in-out' },
+                        { transform: at(0.5, -0.4), opacity: 1, offset: 0.7, easing: 'ease-in' },
+                        { transform: at(7, 3), opacity: 0, offset: 0.85 },
+                        { transform: at(7, 3), opacity: 0 }
+                    ],
+                    5
+                );
+            else if (kind === 'pour')
+                // The watering can tips over, and its drops fall while it does.
+                repeat(
+                    canvas,
+                    [
+                        { transform: 'rotate(-12deg)', easing: 'ease-in-out' },
+                        { transform: 'rotate(8deg)', offset: 0.3 },
+                        { transform: 'rotate(8deg)', offset: 0.7, easing: 'ease-in-out' },
+                        { transform: 'rotate(-12deg)' }
+                    ],
+                    5
+                );
+            else if (kind === 'drip')
+                repeat(
+                    canvas,
+                    [0, 0.28, 0.34, 0.42, 0.43, 0.5, 0.58, 0.59, 0.66, 0.74, 1].map((offset, i) => ({
+                        offset: offset,
+                        opacity: i % 3 === 2 && i < 10 ? 1 : 0,
+                        transform: at(0, i > 0 && i < 10 && i % 3 === 0 ? 0.9 : i % 3 === 2 && i < 10 ? 0.4 : 0)
+                    })),
+                    5
+                );
+            else {
+                const lean = either() * between(7, 15);
+                sway(
+                    canvas,
+                    at(-between(0.2, 0.6), between(0.3, 0.8)) + ` rotate(${-lean}deg)`,
+                    at(between(0.2, 0.6), -between(0.3, 0.8)) + ` rotate(${lean}deg)`,
+                    between(2.6, 5.5)
+                );
+            }
+        });
+
+        // Where the camera's flash is: above the lens, not in it.
+        const flash = { photo: [-25, -52], selfie: [-90, -93] }[mood];
+        if (flash)
+            // It goes off once, softly. The phone's flash swings along with the phone.
+            light(
+                mood === 'selfie' ? hanging : breath,
+                flash[0],
+                flash[1],
+                10,
+                'rgba(255,255,255,0.95), rgba(235,242,255,0.35) 30%'
+            ).animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.2 }, { opacity: 0 }], {
+                duration: 700,
+                delay: come + stay * 0.45,
+                fill: 'both'
+            });
+        return whole;
+    }
+
+    /**
+     * Lets the astronaut and the alien come by in turns: first after about a minute, then every three to seven minutes.
+     * One time in four they meet, if there is room for both.
+     */
+    function expectVisitors(box) {
+        // On the settings page sooner, to see them.
+        const quick = box.parentNode.classList.contains('quick');
+        const visit = () => {
+            if (!box.isConnected) return;
+            // A clock that is on its way to another place gets there first.
+            const middle = box.parentNode.querySelector('.middle');
+            if (middle && middle.arrives > Date.now()) return setTimeout(visit, 1000);
+            let lasts = 0;
+            if (!document.hidden) {
+                const friend = latest;
+                latest = latest === 'alien' ? 'astronaut' : 'alien';
+                lasts = sendVisitor(box, latest);
+                if (Math.random() < 0.25) {
+                    setTimeout(() => box.isConnected && sendVisitor(box, friend), 2500);
+                    lasts += 5000;
+                }
+            }
+            setTimeout(visit, lasts + (quick ? 8000 : (3 + Math.random() * 4) * 60000));
+        };
+        const load = () => {
+            const missing = Object.keys(cast).filter(who => !pictures[who]);
+            if (!missing.length) return visit();
+            let left = missing.length;
+            missing.forEach(who => {
+                const picture = new Image();
+                picture.onload = () => {
+                    pictures[who] = picture;
+                    if (!--left) visit();
+                };
+                picture.src = String(new URL('Visitor?name=' + who, source));
+            });
+        };
+        setTimeout(load, quick ? 2500 : 40000 + Math.random() * 50000);
+    }
+
     // ---- The backgrounds
 
     /** Makes stars as the shadows of one small dot, always in the same places. Gliding ones need everything twice. */
@@ -1675,6 +2178,7 @@
             sky(box, true);
             const still =
                 box.parentNode.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!still) expectVisitors(box);
             let next = 0; // when the next comet comes: the first soon after the start, then every four to nine minutes
             return () => {
                 if (still || Date.now() < next) return;
@@ -1827,10 +2331,11 @@
     if (document.fonts && document.fonts.addEventListener)
         document.fonts.addEventListener('loadingdone', () => fonts++);
 
-    // What can be left to chance: the switch, the setting it takes the place of, and the setting with what is left out.
+    // What can be left to chance: the switch, the setting it takes the place of, the setting with what is left out,
+    // all there is, and the setting with the minutes in between.
     const chances = [
-        ['ClockRandomFace', 'ClockFace', 'ClockFacesOut', faces],
-        ['ClockRandomBackground', 'ClockBackground', 'ClockBackgroundsOut', backgrounds]
+        ['ClockRandomFace', 'ClockFace', 'ClockFacesOut', faces, 'ClockFaceMinutes'],
+        ['ClockRandomBackground', 'ClockBackground', 'ClockBackgroundsOut', backgrounds, 'ClockBackgroundMinutes']
     ];
     const lastPicks = {}; // so that the next screensaver starts with something else
 
@@ -1856,8 +2361,8 @@
     }
 
     /**
-     * Fills in what is left to chance: something new at every start, and then every 15 minutes (or after
-     * holder.onlyPace). Then what changes fades out first, and the new one fades in.
+     * Fills in what is left to chance: something new at every start, and then after the minutes chosen for each, unless 0
+     * (or after holder.onlyPace). Then what changes fades out first, and the new one fades in.
      */
     function withChance(holder, look) {
         const now = Date.now();
@@ -1870,10 +2375,12 @@
             holder.onlyPicks = null;
             return look;
         }
-        const use = picks => {
+        // "changed" are the settings whose time starts again.
+        const use = (picks, changed) => {
             stop();
             holder.onlyPicks = picks;
-            holder.onlyPicked = now;
+            holder.onlyPicked = holder.onlyPicked || {};
+            changed.forEach(name => (holder.onlyPicked[name] = now));
             Object.assign(lastPicks, picks);
         };
         if (!holder.onlyPicks || !picksFit(look, holder.onlyPicks)) {
@@ -1883,15 +2390,33 @@
             chances.forEach(([, name, out]) => {
                 if (picks[name] && old[name] && !(look[out] || []).includes(old[name])) picks[name] = old[name];
             });
-            use(picks);
-        } else if (holder.onlyNext) {
+            use(
+                picks,
+                Object.keys(picks).filter(name => picks[name] !== old[name])
+            );
+            return Object.assign({}, look, picks);
+        }
+        if (holder.onlyNext) {
             if (now - holder.onlyLeft > 900) {
                 const old = holder.onlyPicks;
-                use(holder.onlyNext);
+                use(holder.onlyNext, holder.onlyDue);
                 holder.onlyArrives = chances.map(x => x[1]).filter(name => old[name] !== holder.onlyPicks[name]);
             }
-        } else if (now - holder.onlyPicked > (holder.onlyPace || 9e5)) {
-            const next = (holder.onlyNext = pickAny(look, holder.onlyPicks));
+            return Object.assign({}, look, holder.onlyPicks);
+        }
+        const due = chances
+            .filter(
+                ([chance, name, , , minutes]) =>
+                    look[chance] &&
+                    look[minutes] && // at 0 what came up at the start stays
+                    now - holder.onlyPicked[name] > (holder.onlyPace || look[minutes] * 60000)
+            )
+            .map(x => x[1]);
+        if (due.length) {
+            const picks = pickAny(look, holder.onlyPicks);
+            const next = (holder.onlyNext = Object.assign({}, holder.onlyPicks));
+            due.forEach(name => (next[name] = picks[name]));
+            holder.onlyDue = due;
             const parts = holder.onlyParts;
             holder.onlyLeft = now;
             holder.onlyFades = [];
@@ -1916,7 +2441,7 @@
         const fresh = !only;
         if (fresh) {
             only = holder.only = document.createElement('div');
-            only.className = 'ssaf-only' + (still ? ' still' : '');
+            only.className = 'ssaf-only' + (still ? ' still' : holder.onlyPace ? ' quick' : '');
             holder.over.insertBefore(only, holder.black || null);
             holder.onlySince = Date.now();
             holder.onlySide = Math.random() < 0.5 ? -1 : 1;
@@ -2011,10 +2536,14 @@
         const size = holder.over.clientWidth;
         // It is in its place at once at the start and when the size changes.
         const jumps = parts.size !== size;
+        // While someone visits, the clock waits, so that it does not cover them, unless it has become larger itself.
+        const reach = [holder.onlyReach, room, height].map(Math.round).join();
+        if (!jumps && !parts.leaving && parts.reach === reach && parts.behind.querySelector('.visitor')) return;
         const crosses = !jumps && side !== parts.side;
         if (crosses) {
             if (!parts.leaving) {
                 parts.leaving = Date.now();
+                parts.middle.arrives = parts.leaving + 5000; // no new visitors until it is at the other side
                 parts.fade = parts.middle.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2000, fill: 'both' });
             }
             if (Date.now() - parts.leaving < 2300) return;
@@ -2024,8 +2553,10 @@
         parts.fade = parts.leaving = null;
         parts.middle.style.transitionDuration = jumps || crosses ? '0s' : '';
         parts.size = size;
+        parts.reach = reach;
         parts.side = side;
         parts.middle.style.transform = parts.move = move;
+        parts.middle.arrives = Date.now() + (jumps ? 0 : crosses ? 2600 : 20500);
     }
 
     /** Takes the clock away again, for the settings page, where pictures can be chosen instead. */

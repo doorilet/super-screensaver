@@ -153,6 +153,20 @@
         }
         ${clockFonts()}
 
+        /*
+         * No mouse pointer while a screensaver runs, as one that rests can burn into an OLED screen. It is hidden on
+         * everything at once: a browser may not notice a new layer under a pointer that does not move. The class,
+         * added a little later, changes the pointer once more, for a browser that missed the first time.
+         */
+        body.screensaver-noScroll,
+        body.screensaver-noScroll * {
+            cursor: none !important;
+        }
+        body.screensaver-noScroll.ssaf-still,
+        body.screensaver-noScroll.ssaf-still * {
+            cursor: url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), none !important;
+        }
+
         /* Dimming: a see-through black layer, which looks the same as a brightness filter and is far lighter to draw. */
         .ssaf-dim {
             background: #000;
@@ -1015,6 +1029,7 @@
         const plain = running && clockAsked ? document.querySelector('.logoScreenSaver') : null;
         const dialog = running ? document.querySelector('.slideshowDialog') || plain : null;
         releaseLink(dialog);
+        if (!running) document.body.classList.remove('ssaf-still');
         if (!dialog || !display) {
             // While a screensaver fades out its dialog is still there, so leave the last picture on it.
             if (!running || !screen || !screen.host.isConnected) {
@@ -1029,6 +1044,7 @@
 
         if (!screen || screen.host !== dialog) {
             screen = makeScreen(dialog);
+            setTimeout(() => document.body.classList.add('ssaf-still'), 2000);
             screen.over.classList.toggle('ssaf-light', television);
             stage = shown = null;
             listKey = display.ListKey;

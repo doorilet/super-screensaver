@@ -91,8 +91,10 @@ public class StatusController(ILibraryManager libraryManager, IImageProcessor im
             settings.ClockWeather,
             settings.ClockRandomFace,
             _faces.Intersect(settings.ClockFacesOut ?? []).ToArray(),
+            Math.Clamp(settings.ClockFaceMinutes, 0, 1440),
             settings.ClockRandomBackground,
             _backgrounds.Intersect(settings.ClockBackgroundsOut ?? []).ToArray(),
+            Math.Clamp(settings.ClockBackgroundMinutes, 0, 1440),
             new TitleRules(settings, now).Key,
             TitleRules.SecondsToChange(settings, now));
     }
@@ -251,6 +253,16 @@ public class StatusController(ILibraryManager libraryManager, IImageProcessor im
         => name is { Length: < 20 } && name.All(char.IsAsciiLetterOrDigit)
             && GetType().Assembly.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Web.fonts.{name.ToLowerInvariant()}.woff2") is { } file
             ? File(file, "font/woff2")
+            : NotFound();
+
+    /// <summary>The picture of a character that visits the clock's Stars background.</summary>
+    [HttpGet("Visitor")]
+    [AllowAnonymous]
+    [ResponseCache(Duration = 86400)]
+    public ActionResult GetVisitor([FromQuery] string name)
+        => name is { Length: < 20 } && name.All(char.IsAsciiLetterOrDigit)
+            && GetType().Assembly.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Web.visitors.{name.ToLowerInvariant()}.webp") is { } file
+            ? File(file, "image/webp")
             : NotFound();
 
     /// <summary>
@@ -433,7 +445,9 @@ public record DisplaySettings(
     bool ClockWeather,
     bool ClockRandomFace,
     string[] ClockFacesOut,
+    int ClockFaceMinutes,
     bool ClockRandomBackground,
     string[] ClockBackgroundsOut,
+    int ClockBackgroundMinutes,
     string ListKey,
     int ListChangesIn);

@@ -12,7 +12,7 @@ A free plugin for [Jellyfin](https://jellyfin.org) that turns the web page's Bac
 - **Your choice of artwork.** Leave out libraries, genres, single titles or single pictures.
 - **A menu on the screensaver.** Left and right change the picture. Up or down opens a menu: watch it now, view info, add it to your favourites, or block it.
 - **Title and clock.** The film's own logo or plain text, with adjustable size, thickness and entrance.
-- **Or a clock only.** Eight faces, from thin digits to a flip clock or the time in words, on black, a soft glow, stars or a landscape whose sky follows the hour, with sun, moon, clouds, birds and, if you like, the real weather outside (from [Open-Meteo](https://open-meteo.com/), for the town [GeoJS](https://www.geojs.io/) finds for your server; off until you switch it on). Pick one of ten fonts, add the date, the moon, a second time zone or a countdown, or let the face and background change at random.
+- **Or a clock only.** Eight faces, from thin digits to a flip clock or the time in words, on black, a soft glow, stars or a landscape whose sky follows the hour, with sun, moon, clouds, birds and, if you like, the real weather outside (from [Open-Meteo](https://open-meteo.com/), for the town [GeoJS](https://www.geojs.io/) finds for your server; off until you switch it on). Pick one of ten fonts, add the date, the moon, a second time zone or a countdown, or let the face and background change at random. Among the stars, a little astronaut and an alien drop by now and then.
 - **Six transitions,** from a plain slide to a slow zoom, each as quick or slow as you like.
 - **Night time.** Dim the pictures, or show plain black, between the hours you choose.
 - **One setup for every browser.** Set the start time and picture time once, instead of in each browser. It never comes on while a phone or tablet is held upright.
@@ -64,7 +64,7 @@ The folder and file names keep the plugin's first name, Screensaver Age Filter, 
 
 ## Licence
 
-[GNU General Public License, version 3](LICENSE). The clock's letters and digits come from Noto Sans, and its other fonts are the digits of Quicksand, Oswald, Josefin Sans, Bodoni Moda, Chakra Petch, Orbitron, Press Start 2P and Caveat, all under the [SIL Open Font License](OFL.txt), and of Special Elite, under the [Apache License 2.0](Apache-2.0.txt).
+[GNU General Public License, version 3](LICENSE). The clock's letters and digits come from Noto Sans, and its other fonts are the digits of Quicksand, Oswald, Josefin Sans, Bodoni Moda, Chakra Petch, Orbitron, Press Start 2P and Caveat, all under the [SIL Open Font License](OFL.txt), and of Special Elite, under the [Apache License 2.0](Apache-2.0.txt). The pictures of the astronaut and the alien come from Doorilet.
 
 Super Screensaver is not made or endorsed by the Jellyfin project.
 

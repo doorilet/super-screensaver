@@ -1,14 +1,14 @@
 {
   "category": "General",
-  "changelog": "New: a clock instead of pictures, with eight faces, ten fonts, four backgrounds, a landscape that follows the time of day and, if you want, the real weather. Faces and backgrounds can also change at random. The start time is at the top of the settings page, and there are sliders for how long the transition and the title take.",
+  "changelog": "A little astronaut and a little alien now visit the Stars background from time to time. The mouse pointer is always hidden while the screensaver runs. A random clock face or background now has a time of its own: beside each Random switch you choose after how many minutes it changes. With 0 it changes only when the screensaver starts.",
   "description": "Choose the artwork, timing and look of the Backdrop Screensaver for every browser, without changing the rest of the library.",
   "guid": "3b1c8f52-6d0e-4a57-9c41-7e2a5d90b6f3",
   "name": "Super Screensaver",
   "overview": "Artwork, timing and look of the screensaver",
   "owner": "Doorilet",
   "targetAbi": "10.11.0.0",
-  "timestamp": "2026-12-30T16:47:30Z",
-  "version": "2.2.0.0",
+  "timestamp": "2026-12-30T17:43:06Z",
+  "version": "2.3.0.0",
   "status": "Active",
   "autoUpdate": false,
   "assemblies": [

@@ -122,17 +122,23 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the clock's face: Digital, Stacked, Flip, Words, Analogue, Rings, Dots or Sun.</summary>
     public string ClockFace { get; set; } = "Digital";
 
-    /// <summary>Gets or sets a value indicating whether the face is left to chance: another at every start and every 15 minutes.</summary>
+    /// <summary>Gets or sets a value indicating whether the face is left to chance: another at every start and after every so many minutes.</summary>
     public bool ClockRandomFace { get; set; }
 
     /// <summary>Gets or sets the faces that never come up by chance.</summary>
     public string[] ClockFacesOut { get; set; } = [];
+
+    /// <summary>Gets or sets the minutes between two faces that come up by chance. With 0 it only changes at every start.</summary>
+    public int ClockFaceMinutes { get; set; } = 15;
 
     /// <summary>Gets or sets a value indicating whether the background is left to chance, in the same way.</summary>
     public bool ClockRandomBackground { get; set; }
 
     /// <summary>Gets or sets the backgrounds that never come up by chance.</summary>
     public string[] ClockBackgroundsOut { get; set; } = [];
+
+    /// <summary>Gets or sets the minutes between two backgrounds that come up by chance. With 0 it only changes at every start.</summary>
+    public int ClockBackgroundMinutes { get; set; } = 15;
 
     /// <summary>Gets or sets the font of the digital and stacked faces: Clean, Rounded, Narrow, Vintage, Elegant, Tech, Futuristic, Arcade, Typewriter or Handwritten.</summary>
     public string ClockFont { get; set; } = "Clean";
