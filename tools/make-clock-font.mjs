@@ -1,5 +1,5 @@
-// Makes ScreensaverAgeFilter/Web/clock.ttf: Noto Sans (SIL Open Font License) with only the digits and colon,
-// in every thickness.
+// Makes ScreensaverAgeFilter/Web/clock.ttf: Noto Sans (SIL Open Font License) with only the letters, digits
+// and signs of western European languages, in every thickness.
 // usage: node make-clock-font.mjs <NotoSans variable .ttf> <output>
 import fs from 'fs';
 
@@ -57,7 +57,9 @@ function add(i) {
         at += 4 + (flags & 1 ? 4 : 2) + (flags & 8 ? 2 : flags & 0x40 ? 4 : flags & 0x80 ? 8 : 0);
     }
 }
-[...'0123456789:'].forEach(c => add(glyphFor(c.charCodeAt(0))));
+// The same range is named in browser.js, so that other scripts are drawn in another font.
+for (let code = 0x20; code <= 0xff; code++) if (code < 0x7f || code >= 0xa0) add(glyphFor(code));
+add(glyphFor(0x2019)); // the curly apostrophe
 
 /** Fills a part up to a multiple of n bytes. */
 const pad = (b, n) => Buffer.concat([b, Buffer.alloc((n - (b.length % n)) % n)]);

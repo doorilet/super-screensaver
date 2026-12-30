@@ -13,10 +13,11 @@ namespace Jellyfin.Plugin.ScreensaverAgeFilter;
 /// <summary>Serves the settings page and the browser script.</summary>
 [ApiController]
 [Route("ScreensaverAgeFilter")]
-public class StatusController(ILibraryManager libraryManager, IImageProcessor imageProcessor) : ControllerBase
+public class StatusController(ILibraryManager libraryManager, IImageProcessor imageProcessor, IHttpClientFactory clients) : ControllerBase
 {
     private const int RecentLimit = 100; // pictures kept in the recently shown list
 
+    private static readonly string[] _scripts = ["clocks.js", "browser.js"];
     private static readonly Lock _lock = new(); // several screens can call at the same moment
     private static List<ShownPicture>? _recent; // newest first; null until read from its file
     private static DateTime _recentSaved;
@@ -24,6 +25,10 @@ public class StatusController(ILibraryManager libraryManager, IImageProcessor im
     private static readonly TimeSpan _undoTime = TimeSpan.FromHours(12);
     private static readonly string[] _transitions = ["Slide", "Fade", "Zoom", "Black", "Wipe", "None"];
     private static readonly string[] _entrances = ["Left", "Bottom", "Fade", "None"];
+    private static readonly string[] _faces = ["Digital", "Stacked", "Flip", "Words", "Analogue", "Rings", "Dots", "Sun"];
+    private static readonly string[] _fonts = ["Clean", "Rounded", "Narrow", "Vintage", "Elegant", "Tech", "Futuristic", "Arcade", "Typewriter", "Handwritten"];
+    private static readonly string[] _backgrounds = ["Black", "Glow", "Stars", "Sky"];
+    private static readonly string[] _colors = ["White", "Ice", "Blue", "Green", "Amber", "Red", "Pink", "Changing"];
 
     /// <summary>Tells the settings page when a screensaver last ran. Administrators only.</summary>
     [HttpGet("LastRun")]
@@ -43,6 +48,11 @@ public class StatusController(ILibraryManager libraryManager, IImageProcessor im
             Math.Clamp(settings.StartAfterSeconds, 5, 86400),
             Math.Clamp(settings.PictureSeconds, 1, 3600),
             _transitions.Contains(settings.Transition) ? settings.Transition : "Zoom",
+            Math.Clamp(settings.SlideTime, 200, 4000),
+            Math.Clamp(settings.FadeTime, 200, 4000),
+            Math.Clamp(settings.ZoomTime, 200, 4000),
+            Math.Clamp(settings.BlackTime, 200, 4000),
+            Math.Clamp(settings.WipeTime, 200, 4000),
             Math.Clamp(settings.Brightness, 5, 100),
             settings.DimAtNight,
             TimeOrDefault(settings.NightStart, "22:00"),
@@ -54,14 +64,64 @@ public class StatusController(ILibraryManager libraryManager, IImageProcessor im
             settings.ShowTitle,
             settings.TitleStyle == "Text" ? "Text" : "Logo",
             _entrances.Contains(settings.TitleEntrance) ? settings.TitleEntrance : "Fade",
+            Math.Clamp(settings.TitleTime, 200, 3000),
             Math.Clamp(settings.TitleSize, 50, 150),
             settings.ShowClock,
             Math.Clamp(settings.ClockWeight, 1, 5),
             Math.Clamp(settings.ClockSize, 50, 200),
             settings.MoveText,
             settings.ArrowKeys,
+            settings.ClockOnly,
+            _faces.Contains(settings.ClockFace) ? settings.ClockFace : "Digital",
+            _fonts.Contains(settings.ClockFont) ? settings.ClockFont : "Clean",
+            _backgrounds.Contains(settings.ClockBackground) ? settings.ClockBackground : "Black",
+            _colors.Contains(settings.ClockColor) ? settings.ClockColor : "White",
+            Math.Clamp(settings.ClockStroke, 1, 5),
+            Math.Clamp(settings.ClockScale, 50, 150),
+            settings.ClockTwelve,
+            settings.ClockSeconds,
+            settings.ClockDate,
+            settings.ClockGreeting,
+            settings.ClockMoon,
+            settings.ClockWeek,
+            settings.ClockWorld,
+            settings.ClockZone ?? string.Empty,
+            settings.ClockCountdown,
+            settings.ClockDrift,
+            settings.ClockWeather,
+            settings.ClockRandomFace,
+            _faces.Intersect(settings.ClockFacesOut ?? []).ToArray(),
+            settings.ClockRandomBackground,
+            _backgrounds.Intersect(settings.ClockBackgroundsOut ?? []).ToArray(),
             new TitleRules(settings, now).Key,
             TitleRules.SecondsToChange(settings, now));
+    }
+
+    /// <summary>What the clock counts down to. Only for someone signed in, as it may be a birthday.</summary>
+    [HttpGet("Countdown")]
+    [Authorize]
+    [ResponseCache(NoStore = true)]
+    public ActionResult<CountdownDay> GetCountdown()
+        => new CountdownDay(Plugin.Instance?.Configuration.CountdownName ?? string.Empty, Plugin.Instance?.Configuration.CountdownDate ?? string.Empty);
+
+    /// <summary>
+    /// The weather where the server is, for the clock's sky. Only for someone signed in, as it hints at the place.
+    /// An administrator can try it on the settings page before the switch is saved.
+    /// </summary>
+    [HttpGet("Weather")]
+    [Authorize]
+    [ResponseCache(NoStore = true)]
+    public async Task<ActionResult<SkyWeather>> GetWeather([FromQuery] bool attempt = false)
+    {
+        var administrator = User.IsInRole("Administrator");
+        if (Plugin.Instance?.Configuration.ClockWeather != true && !(attempt && administrator))
+        {
+            return NoContent();
+        }
+
+        return await LocalWeather.Get(clients).ConfigureAwait(false) is { } weather
+            ? weather with { Place = administrator ? weather.Place : null }
+            : NoContent();
     }
 
     /// <summary>Notes a picture that a screensaver is showing, and returns what to write on it.</summary>
@@ -169,19 +229,29 @@ public class StatusController(ILibraryManager libraryManager, IImageProcessor im
         }
     }
 
-    /// <summary>The script that WebPageScript adds to Jellyfin's web page.</summary>
+    /// <summary>The script that WebPageScript adds to Jellyfin's web page: the clocks first, as the rest uses them.</summary>
     [HttpGet("Browser.js")]
     [AllowAnonymous]
     [ResponseCache(NoStore = true)]
     public ActionResult GetBrowserScript()
-        => File(GetType().Assembly.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Web.browser.js")!, "text/javascript");
+        => Content(string.Join('\n', _scripts.Select(ReadResource)), "text/javascript", System.Text.Encoding.UTF8);
 
-    /// <summary>The clock's digits, in every thickness. Screens bring too few of their own.</summary>
+    /// <summary>The clock's letters and digits, in every thickness. Screens bring too few of their own.</summary>
     [HttpGet("Clock.ttf")]
     [AllowAnonymous]
     [ResponseCache(Duration = 86400)]
     public ActionResult GetClockFont()
         => File(GetType().Assembly.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Web.clock.ttf")!, "font/ttf");
+
+    /// <summary>The digits of one of the other fonts for the clock. Each file is only a few kilobytes.</summary>
+    [HttpGet("Font")]
+    [AllowAnonymous]
+    [ResponseCache(Duration = 86400)]
+    public ActionResult GetFont([FromQuery] string name)
+        => name is { Length: < 20 } && name.All(char.IsAsciiLetterOrDigit)
+            && GetType().Assembly.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Web.fonts.{name.ToLowerInvariant()}.woff2") is { } file
+            ? File(file, "font/woff2")
+            : NotFound();
 
     /// <summary>
     /// Called after the settings page is saved: what is no longer blocked cannot be taken back,
@@ -194,6 +264,13 @@ public class StatusController(ILibraryManager libraryManager, IImageProcessor im
             var entries = (settings.HiddenTitles ?? []).Concat(settings.BlockedPictures ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
             _undo.RemoveAll(other => !entries.Contains(other.Entry));
         }
+    }
+
+    /// <summary>Reads one of the text files built into the plugin.</summary>
+    private static string ReadResource(string name)
+    {
+        using var reader = new StreamReader(typeof(Plugin).Assembly.GetManifestResourceStream($"{typeof(Plugin).Namespace}.Web.{name}")!);
+        return reader.ReadToEnd();
     }
 
     /// <summary>Saves the hidden titles or the blocked pictures.</summary>
@@ -304,12 +381,20 @@ public record ShownPicture(
     DateTime Time,
     bool IsMovie = false);
 
+/// <summary>What the clock counts down to.</summary>
+public record CountdownDay(string Name, string Date);
+
 /// <summary>What the browser script needs to know.</summary>
 public record DisplaySettings(
     bool ManageBrowsers,
     int StartAfterSeconds,
     int PictureSeconds,
     string Transition,
+    int SlideTime,
+    int FadeTime,
+    int ZoomTime,
+    int BlackTime,
+    int WipeTime,
     int Brightness,
     bool DimAtNight,
     string NightStart,
@@ -321,11 +406,34 @@ public record DisplaySettings(
     bool ShowTitle,
     string TitleStyle,
     string TitleEntrance,
+    int TitleTime,
     int TitleSize,
     bool ShowClock,
     int ClockWeight,
     int ClockSize,
     bool MoveText,
     bool ArrowKeys,
+    bool ClockOnly,
+    string ClockFace,
+    string ClockFont,
+    string ClockBackground,
+    string ClockColor,
+    int ClockStroke,
+    int ClockScale,
+    bool ClockTwelve,
+    bool ClockSeconds,
+    bool ClockDate,
+    bool ClockGreeting,
+    bool ClockMoon,
+    bool ClockWeek,
+    bool ClockWorld,
+    string ClockZone,
+    bool ClockCountdown,
+    bool ClockDrift,
+    bool ClockWeather,
+    bool ClockRandomFace,
+    string[] ClockFacesOut,
+    bool ClockRandomBackground,
+    string[] ClockBackgroundsOut,
     string ListKey,
     int ListChangesIn);

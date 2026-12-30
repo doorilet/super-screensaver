@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <RootNamespace>Jellyfin.Plugin.ScreensaverAgeFilter</RootNamespace>
-    <Version>2.1.5.0</Version>
+    <Version>2.2.0.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -19,7 +19,9 @@
   <ItemGroup>
     <EmbeddedResource Include="Configuration\configPage.html" />
     <EmbeddedResource Include="Web\browser.js" />
+    <EmbeddedResource Include="Web\clocks.js" />
     <EmbeddedResource Include="Web\clock.ttf" />
+    <EmbeddedResource Include="Web\fonts\*.woff2" />
   </ItemGroup>
 
 </Project>

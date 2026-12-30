@@ -50,6 +50,21 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how one picture changes to the next: Slide, Fade, Zoom, Black, Wipe or None.</summary>
     public string Transition { get; set; } = "Zoom";
 
+    /// <summary>Gets or sets how long the Slide transition takes, in milliseconds.</summary>
+    public int SlideTime { get; set; } = 400;
+
+    /// <summary>Gets or sets how long the Fade transition takes, in milliseconds.</summary>
+    public int FadeTime { get; set; } = 1200;
+
+    /// <summary>Gets or sets how long the slow zoom's fade takes, in milliseconds.</summary>
+    public int ZoomTime { get; set; } = 1200;
+
+    /// <summary>Gets or sets how long the transition through black, both halves together takes, in milliseconds.</summary>
+    public int BlackTime { get; set; } = 1400;
+
+    /// <summary>Gets or sets how long the Wipe transition takes, in milliseconds.</summary>
+    public int WipeTime { get; set; } = 1000;
+
     /// <summary>Gets or sets the screensaver's usual brightness, in percent.</summary>
     public int Brightness { get; set; } = 100;
 
@@ -83,6 +98,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets how the title comes in: Left, Bottom, Fade or None.</summary>
     public string TitleEntrance { get; set; } = "Fade";
 
+    /// <summary>Gets or sets how long the title takes to come in, and to leave, in milliseconds.</summary>
+    public int TitleTime { get; set; } = 1000;
+
     /// <summary>Gets or sets the title's size, in percent.</summary>
     public int TitleSize { get; set; } = 80;
 
@@ -97,4 +115,76 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets a value indicating whether the title and clock shift slightly every few minutes.</summary>
     public bool MoveText { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a clock takes the place of all pictures. The settings below are for it.</summary>
+    public bool ClockOnly { get; set; }
+
+    /// <summary>Gets or sets the clock's face: Digital, Stacked, Flip, Words, Analogue, Rings, Dots or Sun.</summary>
+    public string ClockFace { get; set; } = "Digital";
+
+    /// <summary>Gets or sets a value indicating whether the face is left to chance: another at every start and every 15 minutes.</summary>
+    public bool ClockRandomFace { get; set; }
+
+    /// <summary>Gets or sets the faces that never come up by chance.</summary>
+    public string[] ClockFacesOut { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether the background is left to chance, in the same way.</summary>
+    public bool ClockRandomBackground { get; set; }
+
+    /// <summary>Gets or sets the backgrounds that never come up by chance.</summary>
+    public string[] ClockBackgroundsOut { get; set; } = [];
+
+    /// <summary>Gets or sets the font of the digital and stacked faces: Clean, Rounded, Narrow, Vintage, Elegant, Tech, Futuristic, Arcade, Typewriter or Handwritten.</summary>
+    public string ClockFont { get; set; } = "Clean";
+
+    /// <summary>Gets or sets what lies behind the clock: Black, Glow, Stars or Sky.</summary>
+    public string ClockBackground { get; set; } = "Glow";
+
+    /// <summary>Gets or sets the clock's colour: White, Ice, Blue, Green, Amber, Red, Pink or Changing.</summary>
+    public string ClockColor { get; set; } = "Ice";
+
+    /// <summary>Gets or sets the thickness of the face, from 1 (thin) to 5 (bold).</summary>
+    public int ClockStroke { get; set; } = 2;
+
+    /// <summary>Gets or sets the size of the face and its lines, in percent.</summary>
+    public int ClockScale { get; set; } = 100;
+
+    /// <summary>Gets or sets a value indicating whether the time is written with twelve hours, am and pm.</summary>
+    public bool ClockTwelve { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the seconds are shown.</summary>
+    public bool ClockSeconds { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the date is shown.</summary>
+    public bool ClockDate { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether a greeting such as "Good evening" is shown.</summary>
+    public bool ClockGreeting { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the phase of the moon is shown.</summary>
+    public bool ClockMoon { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the number of the week is shown.</summary>
+    public bool ClockWeek { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the time in another place is shown.</summary>
+    public bool ClockWorld { get; set; }
+
+    /// <summary>Gets or sets that place, by its time zone's name, such as America/New_York.</summary>
+    public string ClockZone { get; set; } = "America/New_York";
+
+    /// <summary>Gets or sets a value indicating whether the days until the day below are shown.</summary>
+    public bool ClockCountdown { get; set; }
+
+    /// <summary>Gets or sets what is counted down to, such as Christmas.</summary>
+    public string CountdownName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the day that is counted down to, as yyyy-MM-dd.</summary>
+    public string CountdownDate { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the clock wanders slowly, which protects OLED screens.</summary>
+    public bool ClockDrift { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the Sky background shows the weather where the server is, asked from outside services.</summary>
+    public bool ClockWeather { get; set; }
 }

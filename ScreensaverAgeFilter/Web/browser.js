@@ -6,6 +6,9 @@
 (function () {
     'use strict';
 
+    // Draws the clock-only screensaver; see clocks.js, which is sent in front of this script.
+    const clocks = window.ScreensaverAgeFilterClocks;
+
     // The plugin's addresses are worked out from this script's own, so a server with a base URL works too.
     const source = document.currentScript.src;
     const address = new URL('Display', source);
@@ -16,14 +19,24 @@
 
     let values = null; // what to answer for those settings, or null to leave the browser's own
     let display = null; // the plugin's settings, as sent by the server
+    let notBefore = 0; // no screensaver starts before this time, see followList
+    let clockAsked = false; // the logo screensaver was asked for to put the clock over it
 
     // Answers Jellyfin's questions about the three settings, and passes every other one on.
     Storage.prototype.getItem = function (key) {
         const match = this === window.localStorage && setting.exec(key);
         // Jellyfin's own display settings page must still show the real idle time.
-        if (match && match[1] === 'screensaverTime' && !location.hash.includes('mypreferencesdisplay')) {
-            if (isUpright()) return '99999999'; // years, so it never starts
-            if (values && keyUsedRecently()) return '86400';
+        if (match && !location.hash.includes('mypreferencesdisplay')) {
+            if (match[1] === 'screensaverTime') {
+                if (isUpright()) return '99999999'; // years, so it never starts
+                if ((values && keyUsedRecently()) || Date.now() < notBefore) return '86400';
+            }
+            if (match[1] === 'screensaver') {
+                // The clock covers Jellyfin's logo screensaver, which asks for no pictures at all.
+                const own = values ? values.screensaver : readStored.call(this, key);
+                clockAsked = !!display && display.ClockOnly && own === 'backdropscreensaver';
+                return clockAsked ? 'logoscreensaver' : own;
+            }
         }
         return match && values ? values[match[1]] : readStored.call(this, key);
     };
@@ -104,6 +117,26 @@
         'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z' +
         'M10.5 6.5H15v1.8h-4.2v1.8h2.7c.83 0 1.5.67 1.5 1.5V14c0 .83-.67 1.5-1.5 1.5H9v-1.8h4.2v-1.8h-2.7C9.67 11.9 9 11.23 9 10.4V8c0-.83.67-1.5 1.5-1.5z';
 
+    /** Makes the clock's other fonts known to the page. A screen loads only the ones it shows. */
+    function clockFonts() {
+        const face = (name, file, weight) => `@font-face {
+            font-family: "ssaf-${name}";
+            src: url("${new URL('Font?name=' + file, source)}") format("woff2");
+            font-weight: ${weight};
+            unicode-range: U+30-3A;
+        }`;
+        return Object.keys(clocks.types)
+            .slice(1)
+            .map(name => {
+                const type = clocks.types[name];
+                // A font of one weight is given out for all, so that no browser thickens it by itself.
+                if (type.lines) return face(name, name, '100 900');
+                if (type.files) return type.weights.map(weight => face(name, name + weight, weight)).join('\n');
+                return face(name, name, type.weights[0] + ' ' + type.weights[4]);
+            })
+            .join('\n');
+    }
+
     // Every length is a multiple of --u, a hundredth of the screen's width, so everything scales with the screen.
     // Jellyfin gives the page the class "screensaver-noScroll" only while a screensaver runs, so ordinary photo
     // slideshows are not dimmed.
@@ -116,7 +149,9 @@
             font-family: "ssaf-clock";
             src: url("${new URL('Clock.ttf', source)}");
             font-weight: 100 900;
+            unicode-range: U+20-7E, U+A0-FF, U+2019;
         }
+        ${clockFonts()}
 
         /* Dimming: a see-through black layer, which looks the same as a brightness filter and is far lighter to draw. */
         .ssaf-dim {
@@ -124,7 +159,8 @@
             opacity: 0;
             transition: opacity 3s;
         }
-        body.screensaver-noScroll .slideshowDialog .ssaf-dim {
+        body.screensaver-noScroll .slideshowDialog .ssaf-dim,
+        .logoScreenSaver .ssaf-dim {
             z-index: 2;
             opacity: calc(1 - var(--ssaf-brightness, 1));
         }
@@ -229,7 +265,7 @@
             background: rgba(0, 0, 0, 0.8);
         }
 
-        /* The message at the start, with its two keys. */
+        /* The tip at the start: what the arrow keys do. */
         .ssaf-hint {
             position: absolute;
             z-index: 1;
@@ -237,30 +273,36 @@
             left: 0;
             right: 0;
             text-align: center;
-            font-size: calc(var(--u) * 1.9);
+            font-size: calc(var(--u) * 0.95);
         }
         .ssaf-hint > span {
             display: inline-flex;
             align-items: center;
-            padding: calc(var(--u) * 0.9) calc(var(--u) * 1.8) calc(var(--u) * 0.9) calc(var(--u) * 1);
-            border: calc(var(--u) * 0.1) solid rgba(255, 255, 255, 0.16);
-            border-radius: calc(var(--u) * 1.4);
+            padding: calc(var(--u) * 0.45) calc(var(--u) * 0.9) calc(var(--u) * 0.45) calc(var(--u) * 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: calc(var(--u) * 0.7);
             background: rgba(10, 12, 16, 0.8);
-            box-shadow: 0 calc(var(--u) * 0.8) calc(var(--u) * 3) rgba(0, 0, 0, 0.4);
+            box-shadow: 0 calc(var(--u) * 0.4) calc(var(--u) * 1.5) rgba(0, 0, 0, 0.4);
         }
         .ssaf-hint i {
             display: flex;
-            margin-right: calc(var(--u) * 0.6);
-            padding: calc(var(--u) * 0.4);
-            border: calc(var(--u) * 0.14) solid rgba(255, 255, 255, 0.55);
-            border-radius: calc(var(--u) * 0.7);
+            margin-right: calc(var(--u) * 0.3);
+            padding: calc(var(--u) * 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: calc(var(--u) * 0.35);
         }
         .ssaf-hint i svg {
+            width: calc(var(--u) * 0.95);
+            height: calc(var(--u) * 0.95);
             margin: 0;
+            stroke-width: 3.5; /* rounds the corners of the triangles */
         }
         .ssaf-hint b {
-            margin-left: calc(var(--u) * 0.5);
+            margin-left: calc(var(--u) * 0.25);
             font-weight: 600;
+        }
+        .ssaf-hint b + i {
+            margin-left: calc(var(--u) * 1.6);
         }
 
         /* The menu. Browsers that cannot blur what lies behind it get a darker box. */
@@ -504,6 +546,7 @@
         hide: 'Hide the whole title',
         unblock: 'Unblock the last picture',
         unhide: 'Show the hidden title again',
+        change: 'Change picture',
         start: 'Open menu',
         close: 'Resume screensaver',
         back: 'Back',
@@ -606,6 +649,15 @@
             if (screen.over.style.getPropertyValue(name) !== value) screen.over.style.setProperty(name, value);
         };
         set('--u', screen.host.clientWidth / 100 + 'px');
+        screen.black.style.opacity =
+            look.BlackScreen && isBetween(timeText(minute), look.BlackStart, look.BlackEnd) ? 1 : 0;
+        if (look.ClockOnly) {
+            const now = new Date();
+            now.setHours(Math.floor(minute / 60), minute % 60);
+            clocks.paint(screen, look, now);
+            return;
+        }
+        clocks.clear(screen);
         set('--title', String(look.TitleSize / 100));
         set('--clock', String(look.ClockSize / 100));
         const text = look.ShowClock ? timeText(minute) : '';
@@ -613,16 +665,29 @@
         screen.clock.style.fontWeight = weights[look.ClockWeight - 1];
         screen.name.style.transform = screen.clock.style.transform = move;
         screen.shade.style.opacity = look.ShowClock || look.ShowTitle ? 1 : 0;
-        screen.black.style.opacity =
-            look.BlackScreen && isBetween(timeText(minute), look.BlackStart, look.BlackEnd) ? 1 : 0;
         paintTitle(screen, look);
     }
 
-    /**
-     * How long the title waits after a picture has arrived, and how long before the picture goes it leaves:
-     * a second, or less when pictures change quickly.
-     */
+    // The animation times are set in the plugin. When pictures change quickly they are cut short, in steps of 0.2
+    // seconds like the sliders, so that everything still fits in the time each picture has.
+    const longest = (look, share, limit) =>
+        Math.min(limit, Math.max(200, Math.floor((look.PictureSeconds * share) / 200) * 200));
+
+    /** Gets the longest times that fit, in milliseconds. The settings page limits its sliders to these. */
+    const longestEffect = look => longest(look, 350, 4000);
+    const longestTitle = look => longest(look, 200, 3000);
+
+    /** Gets how long the chosen transition takes, in milliseconds. Each transition keeps its own time. */
+    const effectTime = look => Math.min(look[look.Transition + 'Time'] || 0, longestEffect(look));
+
+    /** Gets how long the title takes to come in or leave, in milliseconds. */
+    const titleTime = look => (look.TitleEntrance === 'None' ? 1 : Math.min(look.TitleTime, longestTitle(look)));
+
+    /** Gets how long the title waits after a picture has arrived: a second, or less when pictures change quickly. */
     const titleGap = look => Math.min(1000, look.PictureSeconds * 200);
+
+    /** Gets how long before the picture goes the title starts to leave, so that it is gone in time. */
+    const titleLead = look => Math.max(titleGap(look), titleTime(look) * 1.1);
 
     /** Sends a title back the way it came in. */
     function leave(box, duration) {
@@ -650,7 +715,7 @@
         if (screen.drawn === drawn) return;
         screen.drawn = drawn;
         const old = Array.from(screen.name.children);
-        old.forEach(box => leave(box, screen.titleGone ? titleGap(look) * 0.9 : 400));
+        old.forEach(box => leave(box, screen.titleGone ? titleTime(look) : 400));
         if (!title) return;
         old.forEach(box => {
             box.style.position = 'absolute';
@@ -669,7 +734,7 @@
                     { opacity: 1, transform: 'none' }
                 ],
                 {
-                    duration: from ? 900 : 1,
+                    duration: titleTime(look),
                     delay: Math.max(old.length ? 350 : 0, pause),
                     easing: 'cubic-bezier(.2,.8,.2,1)',
                     fill: 'both'
@@ -809,8 +874,11 @@
         wanted.forEach(load);
     }
 
-    /** Brings a picture onto a stage with the chosen effect. The settings page uses this too, for its preview. */
-    function play(stage, url, effect, seconds, onShown) {
+    /**
+     * Brings a picture onto a stage with the chosen effect, or at once. The settings page uses this too, for its preview.
+     */
+    function play(stage, url, look, atOnce, onShown) {
+        const effect = atOnce ? 'None' : look.Transition;
         const entry = load(url);
         const next = entry.image;
         stage.ssafNext = next;
@@ -819,30 +887,31 @@
             if (stage.ssafNext !== next) return; // a newer picture was asked for while this one loaded
             const old = Array.from(stage.children).filter(node => node !== next);
             const first = old.length === 0;
+            // The first picture has none to push aside, so it fades in.
+            const time = first && effect === 'Slide' ? 1200 : effectTime(look);
             const run = (node, frames, duration, delay) =>
                 node.animate(frames, { duration: duration, delay: delay || 0, easing: 'ease-in-out', fill: 'both' });
             stage.append(next);
             // Tells how many milliseconds the picture takes to arrive.
-            if (onShown)
-                onShown(effect === 'None' ? 0 : first ? 1200 : { Slide: 400, Black: 1400, Wipe: 1000 }[effect] || 1200);
+            if (onShown) onShown(effect === 'None' ? 0 : time);
 
             let entrance = null;
             if (effect === 'Slide' && !first) {
-                old.forEach(node => run(node, [{ transform: 'none' }, { transform: 'translateX(-100%)' }], 400));
-                entrance = run(next, [{ transform: 'translateX(100%)' }, { transform: 'none' }], 400);
+                old.forEach(node => run(node, [{ transform: 'none' }, { transform: 'translateX(-100%)' }], time));
+                entrance = run(next, [{ transform: 'translateX(100%)' }, { transform: 'none' }], time);
             } else if (effect === 'Black' && !first) {
-                old.forEach(node => run(node, [{ opacity: 1 }, { opacity: 0 }], 700));
-                entrance = run(next, [{ opacity: 0 }, { opacity: 1 }], 700, 700);
+                old.forEach(node => run(node, [{ opacity: 1 }, { opacity: 0 }], time / 2));
+                entrance = run(next, [{ opacity: 0 }, { opacity: 1 }], time / 2, time / 2);
             } else if (effect === 'Wipe' && !first) {
-                entrance = run(next, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 1000);
+                entrance = run(next, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], time);
             } else if (effect !== 'None') {
-                entrance = run(next, [{ opacity: 0 }, { opacity: 1 }], 1200);
+                entrance = run(next, [{ opacity: 0 }, { opacity: 1 }], time);
             }
 
             if (effect === 'Zoom') {
                 next.style.transformOrigin = 20 + Math.random() * 60 + '% ' + (20 + Math.random() * 60) + '%';
                 next.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }], {
-                    duration: seconds * 1000 + 1500,
+                    duration: look.PictureSeconds * 1000 + time + 300, // until the next one covers it
                     fill: 'both'
                 });
             }
@@ -856,12 +925,21 @@
         });
     }
 
+    const tipTime = 4500; // how long the tip at the start stays, in milliseconds
+
     // For the settings page, which draws its preview with the same code.
     window.ScreensaverAgeFilter = {
         play: play,
         makeScreen: makeScreen,
+        showTip: showTip,
+        endTip: endTip,
+        tipTime: tipTime,
         paint: paint,
-        titleGap: titleGap,
+        titleLead: titleLead,
+        effectTime: effectTime,
+        titleTime: titleTime,
+        longestEffect: longestEffect,
+        longestTitle: longestTitle,
         brightnessAt: brightnessAt
     };
 
@@ -934,7 +1012,8 @@
     function followSlideshow() {
         followTurning();
         const running = document.body.classList.contains('screensaver-noScroll');
-        const dialog = running ? document.querySelector('.slideshowDialog') : null;
+        const plain = running && clockAsked ? document.querySelector('.logoScreenSaver') : null;
+        const dialog = running ? document.querySelector('.slideshowDialog') || plain : null;
         releaseLink(dialog);
         if (!dialog || !display) {
             // While a screensaver fades out its dialog is still there, so leave the last picture on it.
@@ -953,9 +1032,13 @@
             screen.over.classList.toggle('ssaf-light', television);
             stage = shown = null;
             listKey = display.ListKey;
+            if (display.ClockOnly && display.ClockCountdown) askCountdown();
+            if (showsWeather()) askWeather();
         }
 
+        if (plain && !display.ClockOnly) return; // about to close, see followList
         paint(screen, display, thisMinute());
+        if (display.ClockOnly) return;
         const native = display.Transition === 'Slide';
         if (native && stage) {
             stage.remove();
@@ -969,6 +1052,7 @@
             shown = null;
         }
 
+        if (native && slideshow()) slideshow().params.speed = effectTime(display);
         watchForLeaving();
         const node = dialog.querySelector('.swiper-slide-active');
         const url = node && node.getAttribute('data-original');
@@ -1001,8 +1085,8 @@
             // Not during the effect, which needs all the power there is.
             if (!native) setTimeout(() => screen === here && shown === slide && loadAround(url), arrival);
         };
-        if (native) onShown(400);
-        else play(stage, url, instantly ? 'None' : display.Transition, display.PictureSeconds, onShown);
+        if (native) onShown(effectTime(display));
+        else play(stage, url, display, instantly, onShown);
         instantly = false;
         call('Shown', slide)
             .then(title => {
@@ -1021,7 +1105,7 @@
     function watchForLeaving() {
         const swiper = slideshow();
         const clock = swiper && swiper.autoplay;
-        const wait = clock ? clock.timeLeft - titleGap(display) : NaN;
+        const wait = clock ? clock.timeLeft - titleLead(display) : NaN;
         if (!shown || !shown.visible || screen.titleGone || !clock.running || clock.paused || !(wait < 250)) return;
         if (!swiper.virtual || swiper.virtual.slides.length < 2) return; // the only picture stays
         const here = screen;
@@ -1062,7 +1146,7 @@
      * Returns false for keys that should close the screensaver as usual.
      */
     function useKey(key) {
-        if (Number(screen.black.style.opacity)) return false;
+        if (display.ClockOnly || Number(screen.black.style.opacity)) return false;
         if (menu && menu.reading) {
             pause();
             if (key === 'ArrowLeft' || key === 'ArrowRight') choose(menu.chosen + (key === 'ArrowRight' ? 1 : -1));
@@ -1167,10 +1251,14 @@
         hide: 'M4 4l16 16M10 5.3A10 10 0 0 1 12 5c5.5 0 9 5 9.5 7a12 12 0 0 1-2.6 4M6.6 7A12.5 12.5 0 0 0 2.5 12c.5 2 4 7 9.5 7a10 10 0 0 0 4.6-1.1',
         undo: 'M8 5L3.5 9.5 8 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-3',
         next: 'M5 12h14M13 6l6 6-6 6',
-        up: 'M12 19V5M6 11l6-6 6 6',
-        down: 'M12 5v14M6 13l6 6 6-6',
+        left: 'M8.5 12l6-6.5v13z',
+        right: 'M15.5 12l-6-6.5v13z',
+        up: 'M12 8.5l6.5 6h-13z',
+        down: 'M12 15.5l6.5-6h-13z',
         back: 'M19 12H5M11 6l-6 6 6 6'
     };
+
+    const solid = ['play', 'loved', 'left', 'right', 'up', 'down']; // the ones that are filled in
 
     /** Makes one of the icons above. */
     function draw(shape) {
@@ -1178,7 +1266,7 @@
         const icon = make('svg');
         const path = make('path');
         icon.setAttribute('viewBox', '0 0 24 24');
-        if (shape === 'play' || shape === 'loved') icon.setAttribute('class', 'full');
+        if (solid.includes(shape)) icon.setAttribute('class', 'full');
         path.setAttribute('d', shapes[shape]);
         icon.append(path);
         return icon;
@@ -1199,37 +1287,31 @@
     const handheld =
         window.matchMedia('(pointer: coarse)').matches && /Mobi|iPhone|iPad|Android(?!.*TV)/.test(navigator.userAgent);
 
-    /** On the first picture of each run, tells for a moment which keys open the menu. */
-    function hint(here, arrival) {
-        if (here.hinted) return;
-        here.hinted = true;
-        if (handheld || !display.ArrowKeys) return;
-        setTimeout(() => {
-            if (screen !== here || here.keyUsed || Number(here.black.style.opacity)) return;
-            const box = document.createElement('div');
-            const inside = document.createElement('span');
-            const words = document.createElement('b');
-            box.className = 'ssaf-hint';
-            words.textContent = TEXT.start;
-            ['up', 'down'].forEach(shape => {
+    /** Draws the tip about the arrow keys on a layer, and returns it. */
+    function showTip(over) {
+        const box = document.createElement('div');
+        const inside = document.createElement('span');
+        const part = (keys, text) => {
+            keys.forEach(shape => {
                 const key = document.createElement('i');
                 key.append(draw(shape));
                 inside.append(key);
             });
+            const words = document.createElement('b');
+            words.textContent = text;
             inside.append(words);
-            box.append(inside);
-            here.over.append(box);
-            here.hint = box;
-            arrive(box, 'translateY(-40%)');
-            setTimeout(() => dropHint(here), 3000);
-        }, arrival + 1000);
+        };
+        box.className = 'ssaf-hint';
+        part(['left', 'right'], TEXT.change);
+        part(['up', 'down'], TEXT.start);
+        box.append(inside);
+        over.append(box);
+        arrive(box, 'translateY(-40%)');
+        return box;
     }
 
-    /** Takes that message away. */
-    function dropHint(here) {
-        const box = here.hint;
-        if (!box) return;
-        here.hint = null;
+    /** Takes the tip away with a short movement. */
+    function endTip(box) {
         if (!calm)
             box.animate(
                 [
@@ -1239,6 +1321,24 @@
                 { duration: 400, easing: 'ease-in', fill: 'both' }
             );
         setTimeout(() => box.remove(), calm ? 0 : 400);
+    }
+
+    /** On the first picture of each run, tells for a moment what the arrow keys do. */
+    function hint(here, arrival) {
+        if (here.hinted) return;
+        here.hinted = true;
+        if (handheld || !display.ArrowKeys) return;
+        setTimeout(() => {
+            if (screen !== here || here.keyUsed || Number(here.black.style.opacity)) return;
+            here.hint = showTip(here.over);
+            setTimeout(() => dropHint(here), tipTime);
+        }, arrival + 1000);
+    }
+
+    /** Takes that tip away, also as soon as a key is used. */
+    function dropHint(here) {
+        if (here.hint) endTip(here.hint);
+        here.hint = null;
     }
 
     // ---- The menu
@@ -1688,13 +1788,54 @@
 
     /**
      * Closes a running screensaver when other titles become allowed, as it keeps the list it started with.
+     * The same goes for a change between pictures and the clock.
      * Jellyfin starts it again within seconds, with the new list. Only Jellyfin's own closing code sees this click.
      */
     function followList() {
-        if (screen && (!menu || menu.reading) && listKey && display.ListKey !== listKey) {
+        const pictures = !!screen && screen.host.classList.contains('slideshowDialog');
+        const old = pictures ? display.ClockOnly || display.ListKey !== listKey : !!display && !display.ClockOnly;
+        if (screen && (!menu || menu.reading) && listKey && old) {
             listKey = null;
+            // The clock takes a moment to fade out, and Jellyfin then says that no screensaver runs. One that had
+            // started in that moment would run on without this script noticing it.
+            notBefore = Date.now() + 1500;
             window.dispatchEvent(new MouseEvent('click'));
         }
+    }
+
+    /** Asks what the clock counts down to. Only for someone signed in, as it may be a birthday. */
+    function askCountdown() {
+        const api = window.ApiClient;
+        if (!api || !api.getCurrentUserId()) return;
+        api.getJSON(api.getUrl('ScreensaverAgeFilter/Countdown'))
+            .then(day => {
+                display.CountdownName = day.Name;
+                display.CountdownDate = day.Date;
+            })
+            .catch(() => {
+                /* The clock shows without it. */
+            });
+    }
+
+    /** Tells whether the clock can come with a sky that follows the weather. */
+    function showsWeather() {
+        if (!display.ClockOnly || !display.ClockWeather) return false;
+        return display.ClockRandomBackground
+            ? !display.ClockBackgroundsOut.includes('Sky')
+            : display.ClockBackground === 'Sky';
+    }
+
+    /** Asks for the weather, for the clock's sky. Without an answer the sky is the usual one. */
+    function askWeather() {
+        const api = window.ApiClient;
+        const clocks = window.ScreensaverAgeFilterClocks;
+        if (!api || !api.getCurrentUserId() || !clocks) return;
+        api.fetch({ type: 'GET', url: api.getUrl('ScreensaverAgeFilter/Weather') })
+            .then(response => (response.status === 200 ? response.json() : null))
+            .then(weather => (clocks.weather = weather))
+            .catch(() => {
+                /* The last weather stays. */
+            });
     }
 
     let nextChange = 0; // timer for the next start or end of children's hours
@@ -1704,7 +1845,12 @@
         try {
             const response = await fetch(address, { cache: 'no-store' });
             if (!response.ok) return;
+            const last = display;
             display = await response.json();
+            document.documentElement.classList.toggle('ssaf-clocks', display.ClockOnly);
+            if (last) Object.assign(display, { CountdownName: last.CountdownName, CountdownDate: last.CountdownDate });
+            if (display.ClockOnly && display.ClockCountdown) askCountdown();
+            if (showsWeather()) askWeather();
             values = display.ManageBrowsers
                 ? {
                       screensaver: 'backdropscreensaver',

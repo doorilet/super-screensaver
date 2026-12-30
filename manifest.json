@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/doorilet/super-screensaver/main/pictures/picture.jpg",
     "versions": [
       {
+        "version": "2.2.0.0",
+        "changelog": "New: a clock instead of pictures, with eight faces, ten fonts, four backgrounds, a landscape that follows the time of day and, if you want, the real weather. Faces and backgrounds can also change at random. The start time is at the top of the settings page, and there are sliders for how long the transition and the title take.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/doorilet/super-screensaver/releases/download/v2.2.0/super-screensaver-2.2.0.zip",
+        "checksum": "4f9280a6f18bb666826f8013b754ad43",
+        "timestamp": "2026-12-30T16:47:30Z"
+      },
+      {
         "version": "2.1.5.0",
         "changelog": "Settings page: each switch and the settings that depend on it share one box, which folds away while the switch is off. The screensaver never comes on while a phone or tablet is held upright.",
         "targetAbi": "10.11.0.0",

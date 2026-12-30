@@ -47,7 +47,7 @@
                     outline: 2px solid var(--accent);
                     outline-offset: 2px;
                 }
-                #ssaf svg {
+                #ssaf svg:not(.ssaf-only *, .ssaf-over *) {
                     width: 18px;
                     height: 18px;
                     fill: none;
@@ -58,9 +58,46 @@
                     flex: none;
                 }
 
-                /* The heading, with the line that tells when it last ran. */
+                /* The heading, with the line that tells when it last ran, and the switch for the whole plugin. */
                 #ssaf .head {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    flex-wrap: wrap;
+                    gap: 12px 24px;
                     margin: 0 0 20px;
+                }
+                #ssaf .global {
+                    display: flex;
+                    flex: 1 1 540px;
+                    max-width: 680px;
+                    margin-left: auto;
+                    border: 1px solid var(--line);
+                    border-radius: 12px;
+                    background: var(--sunk);
+                }
+                #ssaf .global .row {
+                    flex: 1 1 auto;
+                    margin: 0;
+                    padding: 10px 16px;
+                    border: 0;
+                    background: none;
+                }
+                /* The start time only counts while the switch is on, and is greyed out otherwise. */
+                #ssaf #ssafStart {
+                    flex: none;
+                    justify-content: space-between;
+                    gap: 12px;
+                    border-left: 1px solid var(--line);
+                    border-radius: 0;
+                    transition: opacity 0.3s;
+                }
+                #ssaf #ssafStart.off {
+                    opacity: 0.4;
+                }
+                #ssaf .global #ssafStart.row input {
+                    width: 84px;
+                    padding: 8px 10px;
                 }
                 #ssaf h1 {
                     margin: 0;
@@ -242,6 +279,31 @@
                     padding: 16px 0;
                     border-top: 1px solid var(--line);
                 }
+                /* A fold around whole cards, or around settings that share a card with others. */
+                #ssaf .fold.bare > div {
+                    overflow: clip;
+                    overflow-clip-margin: 6px;
+                }
+                #ssaf .fold.bare > div > div {
+                    margin: 0;
+                    padding: 0;
+                    border: 0;
+                }
+                #ssaf .fold.bare > div > .fields {
+                    margin-top: 16px;
+                }
+                #ssaf .fold .tip {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 16px;
+                    color: var(--dim);
+                    font-size: 13.5px;
+                }
+                #ssaf .fold .tip .plain {
+                    flex: none;
+                    color: var(--text);
+                }
                 #ssaf .fold .inside > h3 {
                     margin-top: 0;
                 }
@@ -293,16 +355,25 @@
                     font-weight: 600;
                     min-width: 0;
                 }
+                #ssaf .field.wide {
+                    grid-column: 1 / -1;
+                }
                 #ssaf .field > span {
                     display: flex;
                     justify-content: space-between;
                     gap: 8px;
                     margin-bottom: 6px;
                 }
+                /* Two beside two, so that the title's sliders sit together. */
+                #ssaf .fields.pairs {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
                 #ssaf .field output {
+                    white-space: nowrap;
                     color: var(--accent);
                     font-variant-numeric: tabular-nums;
                 }
+                #ssaf #ssafStart input,
                 #ssaf .field :is(input:not([type='range']), select) {
                     display: block;
                     width: 100%;
@@ -315,6 +386,7 @@
                     border: 1px solid var(--line2);
                     border-radius: 9px;
                 }
+                #ssaf #ssafStart input:focus,
                 #ssaf .field :is(input:not([type='range']), select):focus {
                     outline: 0;
                     border-color: var(--accent);
@@ -490,6 +562,26 @@
                     gap: 8px 16px;
                     margin: 20px 0 8px;
                 }
+                #ssaf .chance {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    font-size: 14px;
+                    color: var(--dim);
+                    cursor: pointer;
+                }
+                #ssaf .chancenote {
+                    margin: 0 0 10px;
+                }
+                #ssaf .opts.four button {
+                    transition:
+                        opacity 0.3s,
+                        border-color 0.2s,
+                        background 0.2s;
+                }
+                #ssaf .opts.four button.out {
+                    opacity: 0.35;
+                }
                 #ssaf .blockedhead h3 {
                     margin: 0;
                 }
@@ -531,6 +623,32 @@
                     grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
                     gap: 8px;
                 }
+                /* Eight choices, in two even rows. */
+                #ssaf .opts[data-pick='MaxAge'] {
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                }
+                #ssaf .opts .inline {
+                    display: contents;
+                }
+                /* The transition's time, in the space beside the last choice. */
+                #ssaf .opts .pace {
+                    grid-column: span 2;
+                    align-self: center;
+                    padding: 4px 4px 0 8px;
+                }
+                /* A time that has nothing to do rests at zero, in gray. */
+                #ssaf :is(#ssafPace, #ssafTitlePace) {
+                    transition: opacity 0.3s;
+                }
+                #ssaf :is(#ssafPace, #ssafTitlePace).idle {
+                    opacity: 0.4;
+                }
+                #ssaf .idle output {
+                    color: inherit;
+                }
+                #ssaf .idle input[type='range'] {
+                    cursor: default;
+                }
                 #ssaf .opts button {
                     padding: 9px 6px;
                     font: inherit;
@@ -545,7 +663,10 @@
                     display: block;
                     font-weight: 600;
                 }
-                #ssaf .opts small {
+                #ssaf [data-pick='MaxAge'] b {
+                    white-space: nowrap;
+                }
+                #ssaf .opts small:not(.ssaf-only *) {
                     color: var(--dim);
                     font-size: 12.5px;
                 }
@@ -557,6 +678,96 @@
                     border-color: var(--accent);
                     background: var(--accent-soft);
                     box-shadow: inset 0 0 0 1px var(--accent);
+                }
+
+                /* The clock's faces and backgrounds, each drawn small by the same code as the clock itself. */
+                #ssaf .opts.four {
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                }
+                #ssaf .opts.four button {
+                    padding: 5px 5px 7px;
+                }
+                #ssaf .opts.four b {
+                    font-size: 13.5px;
+                }
+                #ssaf .mini {
+                    position: relative;
+                    height: 66px;
+                    margin-bottom: 6px;
+                    overflow: hidden;
+                    border-radius: 6px;
+                    background: #000;
+                    pointer-events: none;
+                }
+                /* Two rows each: the fonts, and the colours beside them. */
+                #ssaf .picks {
+                    display: grid;
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    grid-auto-rows: 44px;
+                    gap: 8px;
+                    margin-top: 8px;
+                }
+                #ssaf .picks.fonts {
+                    grid-template-columns: repeat(5, minmax(0, 1fr));
+                    gap: 6px;
+                    grid-auto-rows: 45px;
+                }
+                #ssaf .fonts button {
+                    min-width: 0;
+                    padding: 0;
+                    overflow: hidden;
+                    font-size: 21px;
+                    color: inherit;
+                    background: var(--sunk);
+                    border: 1px solid var(--line2);
+                    border-radius: 9px;
+                    cursor: pointer;
+                    transition:
+                        opacity 0.3s,
+                        border-color 0.2s,
+                        background 0.2s;
+                }
+                #ssaf .fonts button:hover {
+                    background: var(--raise);
+                }
+                #ssaf .fonts button[aria-pressed='true'] {
+                    background: var(--accent-soft);
+                    border-color: var(--accent);
+                }
+                #ssaf .fonts button:disabled {
+                    opacity: 0.35;
+                    border-color: var(--line2);
+                    background: none;
+                    cursor: default;
+                }
+                #ssaf .swatches {
+                    place-items: center;
+                }
+                #ssaf .swatches button {
+                    width: 34px;
+                    height: 34px;
+                    padding: 0;
+                    border: 0;
+                    border-radius: 50%;
+                    background: var(--c);
+                    cursor: pointer;
+                    transition: box-shadow 0.2s;
+                }
+                @media (max-width: 500px) {
+                    /* On a phone the colours go below the fonts. */
+                    #ssaf .fields.pairs.looks {
+                        grid-template-columns: minmax(0, 1fr);
+                    }
+                }
+                #ssaf .swatches button:hover {
+                    box-shadow:
+                        0 0 0 3px var(--card),
+                        0 0 0 5px var(--dim);
+                }
+                #ssaf .swatches button[aria-pressed='true'] {
+                    box-shadow:
+                        0 0 0 3px var(--card),
+                        0 0 0 5px var(--accent);
                 }
 
                 /* Libraries and genres, crossed out when left out. */
@@ -580,6 +791,24 @@
                     background: var(--sunk);
                     color: var(--dim);
                     text-decoration: line-through;
+                }
+                #ssaf #ssafDayNote:not(:empty),
+                #ssaf #ssafDayFix:not(:empty) {
+                    margin-top: 10px;
+                }
+                #ssaf #ssafWeatherNote a {
+                    color: var(--accent);
+                }
+                #ssaf #ssafWeatherNote {
+                    align-self: center;
+                }
+                /* Lines to add to the clock: nothing is left out here, so nothing is crossed out. */
+                #ssaf .chips.adds button {
+                    text-decoration: none;
+                }
+                #ssaf .chips.adds button:disabled {
+                    opacity: 0.4;
+                    cursor: default;
                 }
                 #ssaf select option {
                     background: var(--card);
@@ -734,6 +963,11 @@
                     margin: 0;
                     background: #d32f2f;
                 }
+                #ssaf .turn.block svg {
+                    width: 21px;
+                    height: 21px;
+                    stroke-width: 2.4;
+                }
                 #ssaf .turn.block:hover {
                     background: #f04438;
                 }
@@ -780,6 +1014,18 @@
                 }
                 #ssaf .tv .ssaf-name small {
                     font-size: max(calc(var(--u) * 1.7), 9px);
+                }
+
+                /* The clock has no pictures to turn or block. */
+                #ssaf :is(.clocked, #ssafShow .turn) {
+                    transition:
+                        background 0.2s,
+                        opacity 0.3s,
+                        visibility 0.3s;
+                }
+                #ssaf.clock :is(.clocked, #ssafShow .turn) {
+                    opacity: 0;
+                    visibility: hidden;
                 }
 
                 /* The time of day under it, with a slider on a coloured band. */
@@ -904,7 +1150,7 @@
                 }
                 #ssafShow.full .turn.block {
                     display: none;
-                } /* there a cross would look like "close" */
+                } /* the controls there have a button for it */
                 #ssaf .plain.block {
                     margin-left: auto;
                     color: #fff;
@@ -963,6 +1209,10 @@
 
                 /* Narrow windows and phones. */
                 @container (max-width: 720px) {
+                    #ssaf .global {
+                        flex: 1 1 100%;
+                        max-width: none;
+                    }
                     #ssaf .cols {
                         grid-template-columns: minmax(0, 1fr);
                     }
@@ -976,6 +1226,19 @@
                     }
                 }
                 @container (max-width: 560px) {
+                    #ssaf .opts.four b {
+                        font-size: 12px;
+                    }
+                    #ssaf .global {
+                        display: block;
+                    }
+                    #ssaf #ssafStart {
+                        border-top: 1px solid var(--line);
+                        border-left: 0;
+                    }
+                    #ssaf .opts[data-pick='MaxAge'] {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                    }
                     #ssaf .card {
                         padding: 16px;
                     }
@@ -993,8 +1256,31 @@
                 <div class="content-primary">
                     <form id="ssaf">
                         <div class="head">
-                            <h1>Super Screensaver</h1>
-                            <p class="status" id="ssafStatus">Checking when it last ran</p>
+                            <div>
+                                <h1>Super Screensaver</h1>
+                                <p class="status" id="ssafStatus">Checking when it last ran</p>
+                            </div>
+                            <div class="global">
+                                <label class="row" id="ssafEverywhere">
+                                    <span>
+                                        <b>Turn on for all devices</b>
+                                        <small>When off, each TV or computer uses its own settings.</small>
+                                    </span>
+                                    <input type="checkbox" class="switch" data-key="ManageBrowsers" />
+                                </label>
+                                <label class="row" id="ssafStart">
+                                    <b>Start after (min.)</b>
+                                    <input
+                                        type="number"
+                                        data-key="StartAfterSeconds"
+                                        data-per="60"
+                                        min="0.5"
+                                        max="1440"
+                                        step="0.5"
+                                        required
+                                    />
+                                </label>
+                            </div>
                         </div>
 
                         <!-- Each card shows a setting and leads to it. -->
@@ -1020,12 +1306,12 @@
                                             <path d="M12 7v5l3 2" />
                                         </svg>
                                     </span>
-                                    Starts after
+                                    <span data-tile="PaceName"></span>
                                 </span>
-                                <span class="value" data-tile="Start"></span>
-                                <span class="note" data-tile="StartNote"></span>
+                                <span class="value" data-tile="Pace"></span>
+                                <span class="note" data-tile="PaceNote"></span>
                             </button>
-                            <button type="button" class="tile" data-go="Night">
+                            <button type="button" class="tile" data-go="Night" data-clock="Clock">
                                 <span class="label">
                                     <span class="icon">
                                         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1037,7 +1323,7 @@
                                 <span class="value" data-tile="Night"></span>
                                 <span class="note" data-tile="NightNote"></span>
                             </button>
-                            <button type="button" class="tile" data-go="BlackRow">
+                            <button type="button" class="tile" data-go="BlackRow" data-clock="Clock">
                                 <span class="label">
                                     <span class="icon">
                                         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1054,383 +1340,617 @@
 
                         <div class="cols">
                             <div>
-                                <!-- Blocking -->
-                                <section class="card">
-                                    <h2>Blocking pictures</h2>
-                                    <p class="note">
-                                        See a picture you don't want? Press the red cross on the preview.
-                                    </p>
-                                    <div class="group">
-                                        <label class="row">
-                                            <span>
-                                                <b>Arrow keys during the screensaver</b>
-                                                <small>
-                                                    For keyboards and TV remotes. Left and right change the picture. Up
-                                                    or down opens a menu, where you can start watching it, read about
-                                                    it, add it to your favourites or block it. Anyone signed in can use
-                                                    them. When this is off, any key closes the screensaver, and the
-                                                    pictures it showed are listed here instead.
-                                                </small>
-                                            </span>
-                                            <input type="checkbox" class="switch" data-key="ArrowKeys" />
-                                        </label>
-                                        <!-- Only while the arrow keys are off -->
-                                        <div class="fold" data-unless="ArrowKeys">
-                                            <div>
-                                                <div class="inside">
-                                                    <h3>Recently shown</h3>
-                                                    <p class="note">
-                                                        Did a picture slip through? Block that picture, or hide the
-                                                        title for good.
-                                                    </p>
-                                                    <div
-                                                        class="recent"
-                                                        id="ssafRecentPart"
-                                                        role="group"
-                                                        aria-label="Recently shown pictures"
-                                                        hidden
-                                                    >
-                                                        <div class="frame">
-                                                            <img id="ssafRecentPicture" alt="" />
-                                                            <button
-                                                                type="button"
-                                                                class="turn back"
-                                                                id="ssafNewer"
-                                                                aria-label="Newer picture"
-                                                            >
-                                                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                                                    <path d="M15 5l-7 7 7 7" />
-                                                                </svg>
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                class="turn on"
-                                                                id="ssafOlder"
-                                                                aria-label="Older picture"
-                                                            >
-                                                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                                                    <path d="M9 5l7 7-7 7" />
-                                                                </svg>
-                                                            </button>
-                                                        </div>
-                                                        <div class="about">
-                                                            <b id="ssafRecentName"></b>
-                                                            <span id="ssafRecentPlace"></span>
-                                                        </div>
-                                                        <p class="note" id="ssafRecentTime"></p>
-                                                        <div id="ssafRecentTools"></div>
-                                                    </div>
-                                                    <p class="note" id="ssafNoRecent">Nothing has been shown yet.</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="blockedhead">
-                                        <h3>
-                                            Blocked pictures
-                                            <span class="total" id="ssafBlockedTotal"></span>
-                                        </h3>
-                                        <div
-                                            class="seg"
-                                            data-pick="BlockPicturesFor"
-                                            role="group"
-                                            aria-label="Who blocked pictures are kept from"
-                                        ></div>
-                                    </div>
-                                    <p class="note" id="ssafBlockedNote" aria-live="polite"></p>
-                                    <ul class="list" id="ssafBlocked"></ul>
-                                </section>
-
                                 <!-- Artwork: rating, children's hours, libraries, genres, titles -->
                                 <section class="card" id="ssafAge">
                                     <h2>Artwork</h2>
                                     <p class="note">Unrated titles stay hidden unless you choose No limit.</p>
                                     <h3 style="margin-top: 0">Highest rating to show</h3>
                                     <div class="opts" data-pick="MaxAge"></div>
-                                    <div class="group">
-                                        <label class="row">
-                                            <span>
-                                                <b>Children's hours</b>
-                                                <small>
-                                                    Uses a stricter limit while children are around. Times follow the
-                                                    server's clock.
-                                                </small>
-                                            </span>
-                                            <input type="checkbox" class="switch" data-key="KidsHours" />
-                                        </label>
-                                        <div class="fold" data-needs="KidsHours">
+                                    <!-- Not for the clock, which shows no artwork -->
+                                    <div class="fold bare" data-unless="ClockOnly">
+                                        <div>
                                             <div>
-                                                <div class="fields">
-                                                    <label class="field">
-                                                        <span>From</span>
-                                                        <input type="time" data-key="KidsStart" required />
+                                                <div class="group">
+                                                    <label class="row">
+                                                        <span>
+                                                            <b>Children's hours</b>
+                                                            <small>
+                                                                Uses a stricter limit while children are around. Times
+                                                                follow the server's clock.
+                                                            </small>
+                                                        </span>
+                                                        <input type="checkbox" class="switch" data-key="KidsHours" />
                                                     </label>
-                                                    <label class="field">
-                                                        <span>Until</span>
-                                                        <input type="time" data-key="KidsEnd" required />
-                                                    </label>
-                                                    <label class="field">
-                                                        <span>Highest rating</span>
-                                                        <select data-key="KidsMaxAge"></select>
-                                                    </label>
+                                                    <div class="fold" data-needs="KidsHours">
+                                                        <div>
+                                                            <div class="fields pairs">
+                                                                <label class="field">
+                                                                    <span>From</span>
+                                                                    <input type="time" data-key="KidsStart" required />
+                                                                </label>
+                                                                <label class="field">
+                                                                    <span>Until</span>
+                                                                    <input type="time" data-key="KidsEnd" required />
+                                                                </label>
+                                                                <label class="field wide">
+                                                                    <span>Highest rating</span>
+                                                                    <select data-key="KidsMaxAge"></select>
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 </div>
+                                                <h3>Libraries</h3>
+                                                <div class="chips" data-chips="HiddenLibraries"></div>
+                                                <h3>Genres</h3>
+                                                <p class="note">Click a genre to leave it out.</p>
+                                                <div class="chips" data-chips="HiddenGenres"></div>
+                                                <h3>
+                                                    Hidden titles
+                                                    <span class="total" id="ssafHiddenTotal"></span>
+                                                </h3>
+                                                <ul class="list" id="ssafHidden"></ul>
+                                                <label class="field">
+                                                    <input
+                                                        type="search"
+                                                        id="ssafFind"
+                                                        autocomplete="off"
+                                                        placeholder="Type a title to hide it"
+                                                        aria-label="Type a title to hide it"
+                                                    />
+                                                </label>
+                                                <ul class="list" id="ssafFound" style="margin-top: 8px"></ul>
                                             </div>
                                         </div>
                                     </div>
-                                    <h3>Libraries</h3>
-                                    <div class="chips" data-chips="HiddenLibraries"></div>
-                                    <h3>Genres</h3>
-                                    <p class="note">Click a genre to leave it out.</p>
-                                    <div class="chips" data-chips="HiddenGenres"></div>
-                                    <h3>
-                                        Hidden titles
-                                        <span class="total" id="ssafHiddenTotal"></span>
-                                    </h3>
-                                    <ul class="list" id="ssafHidden"></ul>
-                                    <label class="field">
-                                        <input
-                                            type="search"
-                                            id="ssafFind"
-                                            autocomplete="off"
-                                            placeholder="Type a title to hide it"
-                                            aria-label="Type a title to hide it"
-                                        />
-                                    </label>
-                                    <ul class="list" id="ssafFound" style="margin-top: 8px"></ul>
                                 </section>
+
+                                <!-- The clock, only while it takes the place of the pictures -->
+                                <div class="fold bare" data-needs="ClockOnly">
+                                    <div>
+                                        <section class="card" id="ssafClock">
+                                            <h2>Clock</h2>
+                                            <div class="blockedhead" style="margin-top: 0">
+                                                <h3>Face</h3>
+                                                <label class="chance">
+                                                    Random
+                                                    <input
+                                                        type="checkbox"
+                                                        class="switch"
+                                                        data-key="ClockRandomFace"
+                                                        aria-label="Random face"
+                                                    />
+                                                </label>
+                                            </div>
+                                            <div class="fold bare" data-needs="ClockRandomFace">
+                                                <div>
+                                                    <p class="note chancenote">
+                                                        Changes at every start and every 15 minutes. Click one to leave
+                                                        it out.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div class="opts four" data-pick="ClockFace"></div>
+                                            <div class="blockedhead">
+                                                <h3>Background</h3>
+                                                <label class="chance">
+                                                    Random
+                                                    <input
+                                                        type="checkbox"
+                                                        class="switch"
+                                                        data-key="ClockRandomBackground"
+                                                        aria-label="Random background"
+                                                    />
+                                                </label>
+                                            </div>
+                                            <div class="fold bare" data-needs="ClockRandomBackground">
+                                                <div>
+                                                    <p class="note chancenote">
+                                                        Changes at every start and every 15 minutes. Click one to leave
+                                                        it out.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div class="opts four" data-pick="ClockBackground"></div>
+                                            <div class="fold bare" data-needs="ClockBackground=Sky">
+                                                <div>
+                                                    <label class="row">
+                                                        <span>
+                                                            <b>Real weather</b>
+                                                            <small>
+                                                                Rain, snow and sunset as they are outside. Asks two
+                                                                services online.
+                                                            </small>
+                                                        </span>
+                                                        <input type="checkbox" class="switch" data-key="ClockWeather" />
+                                                    </label>
+                                                    <div class="fold bare" data-needs="ClockWeather">
+                                                        <div>
+                                                            <div class="fields pairs">
+                                                                <p
+                                                                    class="note"
+                                                                    id="ssafWeatherNote"
+                                                                    aria-live="polite"
+                                                                ></p>
+                                                                <label class="field">
+                                                                    <span>Show in the preview</span>
+                                                                    <select id="ssafWeatherTry"></select>
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="fields pairs looks">
+                                                <div class="field" id="ssafFont">
+                                                    <span>
+                                                        Font
+                                                        <output></output>
+                                                    </span>
+                                                    <div
+                                                        class="picks fonts"
+                                                        data-pick="ClockFont"
+                                                        role="group"
+                                                        aria-label="Font"
+                                                    ></div>
+                                                </div>
+                                                <div class="field" id="ssafColour">
+                                                    <span>
+                                                        Colour
+                                                        <output></output>
+                                                    </span>
+                                                    <div
+                                                        class="picks swatches"
+                                                        data-pick="ClockColor"
+                                                        role="group"
+                                                        aria-label="Colour"
+                                                    ></div>
+                                                </div>
+                                            </div>
+                                            <div class="fields pairs">
+                                                <label class="field">
+                                                    <span>
+                                                        Thickness
+                                                        <output data-out="ClockStroke"></output>
+                                                    </span>
+                                                    <input
+                                                        type="range"
+                                                        min="1"
+                                                        max="5"
+                                                        step="1"
+                                                        data-key="ClockStroke"
+                                                        aria-label="Thickness of the face"
+                                                    />
+                                                </label>
+                                                <label class="field">
+                                                    <span>
+                                                        Size
+                                                        <output data-out="ClockScale"></output>
+                                                    </span>
+                                                    <input
+                                                        type="range"
+                                                        min="50"
+                                                        max="150"
+                                                        step="10"
+                                                        data-key="ClockScale"
+                                                        aria-label="Size of the face"
+                                                    />
+                                                </label>
+                                            </div>
+                                            <div class="blockedhead">
+                                                <h3>Also show</h3>
+                                                <div
+                                                    class="seg"
+                                                    data-pick="ClockTwelve"
+                                                    role="group"
+                                                    aria-label="How the hours are written"
+                                                ></div>
+                                            </div>
+                                            <div class="chips adds" id="ssafAdds"></div>
+                                            <div class="fold bare" data-needs="ClockWorld">
+                                                <div>
+                                                    <div class="fields">
+                                                        <label class="field">
+                                                            <span>World clock</span>
+                                                            <select data-key="ClockZone" data-text></select>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="fold bare" data-needs="ClockCountdown">
+                                                <div>
+                                                    <div class="fields pairs">
+                                                        <label class="field">
+                                                            <span>Count down to</span>
+                                                            <input
+                                                                type="text"
+                                                                data-key="CountdownName"
+                                                                data-text
+                                                                maxlength="40"
+                                                                placeholder="Christmas"
+                                                                autocomplete="off"
+                                                            />
+                                                        </label>
+                                                        <label class="field">
+                                                            <span>On</span>
+                                                            <input
+                                                                type="date"
+                                                                data-key="CountdownDate"
+                                                                data-text
+                                                                max="9999-12-31"
+                                                            />
+                                                        </label>
+                                                    </div>
+                                                    <p class="note" id="ssafDayNote" aria-live="polite"></p>
+                                                    <div class="chips adds" id="ssafDayFix"></div>
+                                                </div>
+                                            </div>
+                                            <label class="row">
+                                                <span>
+                                                    <b>Drift slowly</b>
+                                                    <small>
+                                                        Moves the clock once a minute, to protect OLED screens.
+                                                    </small>
+                                                </span>
+                                                <input type="checkbox" class="switch" data-key="ClockDrift" />
+                                            </label>
+                                            <h3>Brightness</h3>
+                                            <div id="ssafClockBright"></div>
+                                        </section>
+                                    </div>
+                                </div>
+
+                                <!-- Blocking -->
+                                <div class="fold bare" data-unless="ClockOnly">
+                                    <div>
+                                        <section class="card">
+                                            <h2>Blocking pictures</h2>
+                                            <p class="note">
+                                                See a picture you don't want? Press the red block sign on the preview.
+                                            </p>
+                                            <div class="group">
+                                                <label class="row">
+                                                    <span>
+                                                        <b>Arrow keys during the screensaver</b>
+                                                        <small>
+                                                            Left and right change the picture. Up or down opens a menu.
+                                                        </small>
+                                                    </span>
+                                                    <input type="checkbox" class="switch" data-key="ArrowKeys" />
+                                                </label>
+                                                <div class="fold" data-needs="ArrowKeys">
+                                                    <div>
+                                                        <div class="tip">
+                                                            <span>A short tip shows these keys at the start.</span>
+                                                            <button type="button" class="plain" id="ssafTip">
+                                                                See the tip
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!-- Only while the arrow keys are off -->
+                                                <div class="fold" data-unless="ArrowKeys">
+                                                    <div>
+                                                        <div class="inside">
+                                                            <h3>Recently shown</h3>
+                                                            <p class="note">
+                                                                Did a picture slip through? Block that picture, or hide
+                                                                the title for good.
+                                                            </p>
+                                                            <div
+                                                                class="recent"
+                                                                id="ssafRecentPart"
+                                                                role="group"
+                                                                aria-label="Recently shown pictures"
+                                                                hidden
+                                                            >
+                                                                <div class="frame">
+                                                                    <img id="ssafRecentPicture" alt="" />
+                                                                    <button
+                                                                        type="button"
+                                                                        class="turn back"
+                                                                        id="ssafNewer"
+                                                                        aria-label="Newer picture"
+                                                                    >
+                                                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                                            <path d="M15 5l-7 7 7 7" />
+                                                                        </svg>
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        class="turn on"
+                                                                        id="ssafOlder"
+                                                                        aria-label="Older picture"
+                                                                    >
+                                                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                                            <path d="M9 5l7 7-7 7" />
+                                                                        </svg>
+                                                                    </button>
+                                                                </div>
+                                                                <div class="about">
+                                                                    <b id="ssafRecentName"></b>
+                                                                    <span id="ssafRecentPlace"></span>
+                                                                </div>
+                                                                <p class="note" id="ssafRecentTime"></p>
+                                                                <div id="ssafRecentTools"></div>
+                                                            </div>
+                                                            <p class="note" id="ssafNoRecent">
+                                                                Nothing has been shown yet.
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="blockedhead">
+                                                <h3>
+                                                    Blocked pictures
+                                                    <span class="total" id="ssafBlockedTotal"></span>
+                                                </h3>
+                                                <div
+                                                    class="seg"
+                                                    data-pick="BlockPicturesFor"
+                                                    role="group"
+                                                    aria-label="Who blocked pictures are kept from"
+                                                ></div>
+                                            </div>
+                                            <p class="note" id="ssafBlockedNote" aria-live="polite"></p>
+                                            <ul class="list" id="ssafBlocked"></ul>
+                                        </section>
+                                    </div>
+                                </div>
 
                                 <!-- Timing -->
-                                <section class="card" id="ssafTiming">
-                                    <h2>Timing</h2>
-                                    <div class="group">
-                                        <label class="row">
-                                            <span>
-                                                <b>Turn on in every browser</b>
-                                                <small>
-                                                    Applies to everyone who signs in. It never comes on while a phone or
-                                                    tablet is held upright. When this is off, each browser uses its own
-                                                    choice under Settings, Display.
-                                                </small>
-                                            </span>
-                                            <input type="checkbox" class="switch" data-key="ManageBrowsers" />
-                                        </label>
-                                        <div class="fold" data-needs="ManageBrowsers">
-                                            <div>
-                                                <div class="fields">
-                                                    <label class="field">
-                                                        <span>Start after (minutes)</span>
-                                                        <input
-                                                            type="number"
-                                                            data-key="StartAfterSeconds"
-                                                            data-per="60"
-                                                            min="0.5"
-                                                            max="1440"
-                                                            step="0.5"
-                                                            required
-                                                        />
-                                                    </label>
-                                                    <label class="field">
-                                                        <span>Show each picture for (seconds)</span>
-                                                        <input
-                                                            type="number"
-                                                            data-key="PictureSeconds"
-                                                            min="1"
-                                                            max="3600"
-                                                            step="1"
-                                                            required
-                                                        />
-                                                    </label>
-                                                </div>
+                                <div class="fold bare" data-unless="ClockOnly" data-needs="ManageBrowsers">
+                                    <div>
+                                        <section class="card" id="ssafTiming">
+                                            <h2>Timing</h2>
+                                            <div class="fields">
+                                                <label class="field">
+                                                    <span>Image duration (sec.)</span>
+                                                    <input
+                                                        type="number"
+                                                        data-key="PictureSeconds"
+                                                        min="1"
+                                                        max="3600"
+                                                        step="1"
+                                                        required
+                                                    />
+                                                </label>
                                             </div>
-                                        </div>
+                                        </section>
                                     </div>
-                                </section>
+                                </div>
 
                                 <!-- Transition -->
-                                <section class="card">
-                                    <h2>Transition</h2>
-                                    <p class="note">Choose one to see it in the preview.</p>
-                                    <div class="opts" data-pick="Transition"></div>
-                                </section>
+                                <div class="fold bare" data-unless="ClockOnly">
+                                    <div>
+                                        <section class="card">
+                                            <h2>Transition</h2>
+                                            <p class="note">Choose one to see it in the preview.</p>
+                                            <div class="opts">
+                                                <div class="inline" data-pick="Transition"></div>
+                                                <label class="field pace" id="ssafPace">
+                                                    <span>
+                                                        Duration
+                                                        <output data-out="ZoomTime"></output>
+                                                    </span>
+                                                    <input
+                                                        type="range"
+                                                        min="0.2"
+                                                        max="4"
+                                                        step="0.2"
+                                                        data-key="ZoomTime"
+                                                        data-per="1000"
+                                                    />
+                                                </label>
+                                            </div>
+                                        </section>
+                                    </div>
+                                </div>
 
                                 <!-- Title and clock -->
-                                <section class="card">
-                                    <h2>On the picture</h2>
-                                    <div class="group">
-                                        <label class="row">
-                                            <span>
-                                                <b>Title</b>
-                                                <small>The movie or series, its year and rating.</small>
-                                            </span>
-                                            <input type="checkbox" class="switch" data-key="ShowTitle" />
-                                        </label>
-                                        <div class="fold" data-needs="ShowTitle">
-                                            <div>
-                                                <div class="fields">
-                                                    <label class="field">
-                                                        <span>Title style</span>
-                                                        <select data-key="TitleStyle">
-                                                            <option value="Logo">Movie's own logo</option>
-                                                            <option value="Text">Plain text</option>
-                                                        </select>
-                                                    </label>
-                                                    <label class="field">
-                                                        <span>Title comes in</span>
-                                                        <select
-                                                            data-key="TitleEntrance"
-                                                            title="A second after the picture. It leaves the same way, a second before the picture goes."
-                                                        >
-                                                            <option value="Left">From the left</option>
-                                                            <option value="Bottom">From the bottom</option>
-                                                            <option value="Fade">Fades in</option>
-                                                            <option value="None">At once</option>
-                                                        </select>
-                                                    </label>
-                                                    <label class="field">
-                                                        <span>
-                                                            Title size
-                                                            <output data-out="TitleSize"></output>
-                                                        </span>
-                                                        <input
-                                                            type="range"
-                                                            min="50"
-                                                            max="150"
-                                                            step="10"
-                                                            data-key="TitleSize"
-                                                        />
-                                                    </label>
+                                <div class="fold bare" data-unless="ClockOnly">
+                                    <div>
+                                        <section class="card">
+                                            <h2>On the picture</h2>
+                                            <div class="group">
+                                                <label class="row">
+                                                    <span>
+                                                        <b>Title</b>
+                                                        <small>The movie or series, its year and rating.</small>
+                                                    </span>
+                                                    <input type="checkbox" class="switch" data-key="ShowTitle" />
+                                                </label>
+                                                <div class="fold" data-needs="ShowTitle">
+                                                    <div>
+                                                        <div class="fields pairs">
+                                                            <label class="field">
+                                                                <span>Style</span>
+                                                                <select data-key="TitleStyle" aria-label="Title style">
+                                                                    <option value="Logo">Movie's logo</option>
+                                                                    <option value="Text">Plain text</option>
+                                                                </select>
+                                                            </label>
+                                                            <label class="field">
+                                                                <span>Entrance</span>
+                                                                <select
+                                                                    data-key="TitleEntrance"
+                                                                    aria-label="Title entrance"
+                                                                    title="A second after the picture. It leaves the same way, a second before the picture goes."
+                                                                >
+                                                                    <option value="Left">From the left</option>
+                                                                    <option value="Bottom">From the bottom</option>
+                                                                    <option value="Fade">Fades in</option>
+                                                                    <option value="None">At once</option>
+                                                                </select>
+                                                            </label>
+                                                            <label class="field">
+                                                                <span>
+                                                                    Size
+                                                                    <output data-out="TitleSize"></output>
+                                                                </span>
+                                                                <input
+                                                                    type="range"
+                                                                    min="50"
+                                                                    max="150"
+                                                                    step="10"
+                                                                    data-key="TitleSize"
+                                                                    aria-label="Title size"
+                                                                />
+                                                            </label>
+                                                            <label class="field" id="ssafTitlePace">
+                                                                <span>
+                                                                    Duration
+                                                                    <output data-out="TitleTime"></output>
+                                                                </span>
+                                                                <input
+                                                                    type="range"
+                                                                    min="0.2"
+                                                                    max="3"
+                                                                    step="0.2"
+                                                                    data-key="TitleTime"
+                                                                    aria-label="Title duration"
+                                                                    data-per="1000"
+                                                                />
+                                                            </label>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    </div>
-                                    <div class="group">
-                                        <label class="row">
-                                            <span>
-                                                <b>Clock</b>
-                                                <small>The time, on the opposite side from the title.</small>
-                                            </span>
-                                            <input type="checkbox" class="switch" data-key="ShowClock" />
-                                        </label>
-                                        <div class="fold" data-needs="ShowClock">
-                                            <div>
-                                                <div class="fields">
-                                                    <label class="field">
-                                                        <span>
-                                                            Clock thickness
-                                                            <output data-out="ClockWeight"></output>
-                                                        </span>
-                                                        <input
-                                                            type="range"
-                                                            min="1"
-                                                            max="5"
-                                                            step="1"
-                                                            data-key="ClockWeight"
-                                                        />
-                                                    </label>
-                                                    <label class="field">
-                                                        <span>
-                                                            Clock size
-                                                            <output data-out="ClockSize"></output>
-                                                        </span>
-                                                        <input
-                                                            type="range"
-                                                            min="50"
-                                                            max="200"
-                                                            step="10"
-                                                            data-key="ClockSize"
-                                                        />
-                                                    </label>
+                                            <div class="group">
+                                                <label class="row">
+                                                    <span>
+                                                        <b>Clock</b>
+                                                        <small>The time, on the opposite side from the title.</small>
+                                                    </span>
+                                                    <input type="checkbox" class="switch" data-key="ShowClock" />
+                                                </label>
+                                                <div class="fold" data-needs="ShowClock">
+                                                    <div>
+                                                        <div class="fields">
+                                                            <label class="field">
+                                                                <span>
+                                                                    Thickness
+                                                                    <output data-out="ClockWeight"></output>
+                                                                </span>
+                                                                <input
+                                                                    type="range"
+                                                                    min="1"
+                                                                    max="5"
+                                                                    step="1"
+                                                                    data-key="ClockWeight"
+                                                                    aria-label="Clock thickness"
+                                                                />
+                                                            </label>
+                                                            <label class="field">
+                                                                <span>
+                                                                    Size
+                                                                    <output data-out="ClockSize"></output>
+                                                                </span>
+                                                                <input
+                                                                    type="range"
+                                                                    min="50"
+                                                                    max="200"
+                                                                    step="10"
+                                                                    data-key="ClockSize"
+                                                                    aria-label="Clock size"
+                                                                />
+                                                            </label>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
+                                            <label class="row">
+                                                <span>
+                                                    <b>Shift them slightly</b>
+                                                    <small>
+                                                        Moves them a little now and then, to protect OLED screens.
+                                                    </small>
+                                                </span>
+                                                <input type="checkbox" class="switch" data-key="MoveText" />
+                                            </label>
+                                        </section>
                                     </div>
-                                    <label class="row">
-                                        <span>
-                                            <b>Shift them slightly</b>
-                                            <small>
-                                                Moves them a little every three minutes, to help protect OLED screens
-                                                from lasting marks.
-                                            </small>
-                                        </span>
-                                        <input type="checkbox" class="switch" data-key="MoveText" />
-                                    </label>
-                                </section>
+                                </div>
 
                                 <!-- Brightness, night and black screen -->
-                                <section class="card">
-                                    <h2>Brightness</h2>
-                                    <p class="note">
-                                        Changes the screensaver only. Times follow the clock of the device showing it.
-                                    </p>
-                                    <label class="field">
-                                        <span>
-                                            Normal brightness
-                                            <output data-out="Brightness"></output>
-                                        </span>
-                                        <input type="range" min="5" max="100" step="5" data-key="Brightness" />
-                                    </label>
-                                    <div class="group">
-                                        <label class="row" id="ssafNight">
-                                            <span>
-                                                <b>Dim at night</b>
-                                                <small>Lowers the brightness between two times.</small>
-                                            </span>
-                                            <input type="checkbox" class="switch" data-key="DimAtNight" />
-                                        </label>
-                                        <div class="fold" data-needs="DimAtNight">
-                                            <div>
-                                                <div class="fields">
-                                                    <label class="field">
-                                                        <span>From</span>
-                                                        <input type="time" data-key="NightStart" required />
-                                                    </label>
-                                                    <label class="field">
-                                                        <span>Until</span>
-                                                        <input type="time" data-key="NightEnd" required />
-                                                    </label>
-                                                    <label class="field">
-                                                        <span>
-                                                            Night brightness
-                                                            <output data-out="NightBrightness"></output>
-                                                        </span>
-                                                        <input
-                                                            type="range"
-                                                            min="5"
-                                                            max="100"
-                                                            step="5"
-                                                            data-key="NightBrightness"
-                                                        />
-                                                    </label>
+                                <div class="fold bare" data-unless="ClockOnly">
+                                    <div>
+                                        <section class="card" id="ssafBright">
+                                            <h2>Brightness</h2>
+                                            <p class="note">
+                                                Changes the screensaver only. Times follow the clock of the device
+                                                showing it.
+                                            </p>
+                                            <label class="field">
+                                                <span>
+                                                    Normal brightness
+                                                    <output data-out="Brightness"></output>
+                                                </span>
+                                                <input type="range" min="5" max="100" step="5" data-key="Brightness" />
+                                            </label>
+                                            <div class="group">
+                                                <label class="row" id="ssafNight">
+                                                    <span>
+                                                        <b>Dim at night</b>
+                                                        <small>Lowers the brightness between two times.</small>
+                                                    </span>
+                                                    <input type="checkbox" class="switch" data-key="DimAtNight" />
+                                                </label>
+                                                <div class="fold" data-needs="DimAtNight">
+                                                    <div>
+                                                        <div class="fields pairs">
+                                                            <label class="field">
+                                                                <span>From</span>
+                                                                <input type="time" data-key="NightStart" required />
+                                                            </label>
+                                                            <label class="field">
+                                                                <span>Until</span>
+                                                                <input type="time" data-key="NightEnd" required />
+                                                            </label>
+                                                            <label class="field wide">
+                                                                <span>
+                                                                    Night brightness
+                                                                    <output data-out="NightBrightness"></output>
+                                                                </span>
+                                                                <input
+                                                                    type="range"
+                                                                    min="5"
+                                                                    max="100"
+                                                                    step="5"
+                                                                    data-key="NightBrightness"
+                                                                />
+                                                            </label>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    </div>
-                                    <div class="group">
-                                        <label class="row" id="ssafBlackRow">
-                                            <span>
-                                                <b>Black screen late at night</b>
-                                                <small>
-                                                    Shows plain black instead of pictures. The TV itself stays on.
-                                                </small>
-                                            </span>
-                                            <input type="checkbox" class="switch" data-key="BlackScreen" />
-                                        </label>
-                                        <div class="fold" data-needs="BlackScreen">
-                                            <div>
-                                                <div class="fields">
-                                                    <label class="field">
-                                                        <span>From</span>
-                                                        <input type="time" data-key="BlackStart" required />
-                                                    </label>
-                                                    <label class="field">
-                                                        <span>Until</span>
-                                                        <input type="time" data-key="BlackEnd" required />
-                                                    </label>
+                                            <div class="group">
+                                                <label class="row" id="ssafBlackRow">
+                                                    <span>
+                                                        <b>Black screen late at night</b>
+                                                        <small>Shows plain black. The TV itself stays on.</small>
+                                                    </span>
+                                                    <input type="checkbox" class="switch" data-key="BlackScreen" />
+                                                </label>
+                                                <div class="fold" data-needs="BlackScreen">
+                                                    <div>
+                                                        <div class="fields pairs">
+                                                            <label class="field">
+                                                                <span>From</span>
+                                                                <input type="time" data-key="BlackStart" required />
+                                                            </label>
+                                                            <label class="field">
+                                                                <span>Until</span>
+                                                                <input type="time" data-key="BlackEnd" required />
+                                                            </label>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
+                                        </section>
                                     </div>
-                                </section>
+                                </div>
 
                                 <!-- Appears when something was changed -->
                                 <div class="save" id="ssafSave" hidden>
@@ -1471,7 +1991,7 @@
                                             title="Block this picture"
                                         >
                                             <svg viewBox="0 0 24 24" aria-hidden="true">
-                                                <path d="M6 6l12 12M18 6L6 18" />
+                                                <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.7 5.7l12.6 12.6" />
                                             </svg>
                                         </button>
                                         <div class="undo" id="ssafUndo" role="status" hidden>
@@ -1503,15 +2023,15 @@
                                             <span>24</span>
                                         </div>
                                         <div class="tools">
-                                            <span>The arrow keys change the picture too</span>
-                                            <button type="button" class="plain block">Block picture</button>
+                                            <span class="clocked">The arrow keys change the picture too</span>
+                                            <button type="button" class="plain block clocked">Block picture</button>
                                             <button type="button" class="plain" id="ssafClose">Close</button>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="key">
-                                    <span style="--c: #3ddc84">Children's hours</span>
-                                    <span style="--c: #00a4dc">Usual limit</span>
+                                    <span style="--c: #3ddc84" id="ssafKeyKids">Children's hours</span>
+                                    <span style="--c: #00a4dc" id="ssafKeyUsual">Usual limit</span>
                                     <span style="--c: #6d6bd6">Dimmed</span>
                                     <span style="--c: #050608">Black</span>
                                 </div>
@@ -1551,6 +2071,67 @@
                         ['Wipe', 'Wipe', 'Uncovers'],
                         ['None', 'No effect', 'At once']
                     ];
+                    // The clock's faces, backgrounds and colours, and the lines that can be added to it.
+                    const faces = [
+                        ['Digital', 'Horizontal'],
+                        ['Stacked', 'Vertical'],
+                        ['Flip', 'Flip'],
+                        ['Words', 'In words'],
+                        ['Analogue', 'Analogue'],
+                        ['Rings', 'Rings'],
+                        ['Dots', 'Dots'],
+                        ['Sun', 'Sun path']
+                    ];
+                    // Shown in the font itself; the name is written above them.
+                    const clockFonts = [
+                        'Clean',
+                        'Rounded',
+                        'Narrow',
+                        'Vintage',
+                        'Elegant',
+                        'Tech',
+                        'Futuristic',
+                        'Arcade',
+                        'Typewriter',
+                        'Handwritten'
+                    ];
+                    const backgrounds = [
+                        ['Black', 'Black'],
+                        ['Glow', 'Glow'],
+                        ['Stars', 'Stars'],
+                        ['Sky', 'Sky']
+                    ];
+                    const clockColors = ['White', 'Ice', 'Blue', 'Green', 'Amber', 'Red', 'Pink', 'Changing'];
+                    const extras = [
+                        ['ClockDate', 'Date'],
+                        ['ClockSeconds', 'Seconds'],
+                        ['ClockGreeting', 'Greeting'],
+                        ['ClockMoon', 'Moon phase'],
+                        ['ClockWeek', 'Week number'],
+                        ['ClockWorld', 'World clock'],
+                        ['ClockCountdown', 'Countdown']
+                    ];
+                    const zones =
+                        'Africa/Cairo Africa/Johannesburg Africa/Lagos Africa/Nairobi America/Argentina/Buenos_Aires America/Chicago America/Denver America/Los_Angeles America/Mexico_City America/New_York America/Sao_Paulo America/Toronto Asia/Bangkok Asia/Dubai Asia/Hong_Kong Asia/Jakarta Asia/Karachi Asia/Kolkata Asia/Manila Asia/Seoul Asia/Shanghai Asia/Singapore Asia/Tokyo Australia/Perth Australia/Sydney Europe/Athens Europe/Berlin Europe/Istanbul Europe/Lisbon Europe/London Europe/Madrid Europe/Moscow Europe/Paris Europe/Rome Pacific/Auckland Pacific/Honolulu'.split(
+                            ' '
+                        );
+                    // The weather that can be tried in the preview, each with what the server would send.
+                    const weathers = [
+                        ['Now, outside', null],
+                        ['Clear', { Kind: 'Clear', Strength: 1, Clouds: 5, Wind: 5 }],
+                        ['Partly cloudy', { Kind: 'Cloudy', Strength: 1, Clouds: 50, Wind: 12 }],
+                        ['Overcast', { Kind: 'Overcast', Strength: 1, Clouds: 100, Wind: 12 }],
+                        ['Windy', { Kind: 'Cloudy', Strength: 1, Clouds: 60, Wind: 55 }],
+                        ['Haze', { Kind: 'Haze', Strength: 1, Clouds: 20, Wind: 4 }],
+                        ['Fog', { Kind: 'Fog', Strength: 1, Clouds: 90, Wind: 3 }],
+                        ['Rain', { Kind: 'Rain', Strength: 2, Clouds: 95, Wind: 22 }],
+                        ['Rainstorm', { Kind: 'Rain', Strength: 3, Clouds: 100, Wind: 60 }],
+                        ['Thunderstorm', { Kind: 'Thunder', Strength: 2, Clouds: 100, Wind: 30 }],
+                        ['Hail', { Kind: 'Hail', Strength: 2, Clouds: 100, Wind: 25 }],
+                        ['Sleet', { Kind: 'Sleet', Strength: 2, Clouds: 95, Wind: 15 }],
+                        ['Snow', { Kind: 'Snow', Strength: 2, Clouds: 90, Wind: 8 }],
+                        ['Snowstorm', { Kind: 'Snow', Strength: 3, Clouds: 100, Wind: 55 }]
+                    ];
                     const thicknesses = ['Thin', 'Light', 'Normal', 'Thick', 'Bold'];
 
                     const page = document.querySelector('#ScreensaverAgeFilterPage');
@@ -1569,6 +2150,17 @@
                         return node;
                     };
 
+                    // The clock uses the same brightness settings, so its card gets its own copy of them.
+                    const twin = function (node, place) {
+                        const copy = node.cloneNode(true);
+                        [copy, ...copy.querySelectorAll('[id]')].forEach(x => {
+                            if (x.id) x.id += 'Clock';
+                        });
+                        get(place).append(copy);
+                    };
+                    all('#ssafBright > :not(h2, .note)').forEach(node => twin(node, 'ClockBright'));
+
+                    let resting = 0; // timer for the note under the countdown
                     let saved = null; // the settings on the server
                     let s = null; // the settings on screen
                     let minute = 0; // the time of day in the preview
@@ -1582,7 +2174,11 @@
                             ? window.ScreensaverAgeFilter
                             : null;
                     const screen = painter && painter.makeScreen(get('Tv'));
+                    if (screen) screen.onlyPace = 10000; // what is left to chance changes sooner here, to see it
                     const stage = get('Tv').querySelector('.ssaf-stage');
+                    const clocks = window.ScreensaverAgeFilterClocks;
+                    let lastRun = 'Checking when it last ran'; // the line under the heading
+                    let follows = true; // the preview keeps to the real time, until its slider is moved
 
                     let pool = []; // the titles the preview may show
                     let onShow = null; // the title whose picture is in the preview now
@@ -1622,7 +2218,7 @@
 
                     /** Works out what applies at a minute of the day. */
                     function at(m) {
-                        const kids = s.KidsHours && between(m, s.KidsStart, s.KidsEnd);
+                        const kids = !s.ClockOnly && s.KidsHours && between(m, s.KidsStart, s.KidsEnd);
                         const dim = s.DimAtNight && between(m, s.NightStart, s.NightEnd);
                         return {
                             kids: kids,
@@ -1640,6 +2236,29 @@
                         draw();
                     }
 
+                    // The faces and backgrounds can be left to chance. Then each has a list of what never comes up.
+                    const chances = {
+                        ClockFace: ['ClockRandomFace', 'ClockFacesOut'],
+                        ClockBackground: ['ClockRandomBackground', 'ClockBackgroundsOut']
+                    };
+
+                    /** Gets the faces or backgrounds that can appear: the chosen one, or all that are not left out. */
+                    function possible(key) {
+                        const [chance, out] = chances[key];
+                        if (!s[chance]) return [s[key]];
+                        const list = key === 'ClockFace' ? faces : backgrounds;
+                        return list.map(x => x[0]).filter(x => !s[out].includes(x));
+                    }
+
+                    /** Handles a click on a face or background: chooses it or, with "Random" on, leaves it out or takes it back. */
+                    function choose(key, value) {
+                        const [chance, out] = chances[key];
+                        if (!s[chance]) return change({ [key]: value });
+                        if (s[out].includes(value)) return remove(out, value);
+                        // One always stays.
+                        return possible(key).length > 1 && add(out, value);
+                    }
+
                     /** Adds an entry to one of the list settings. */
                     const add = (key, value) => change({ [key]: s[key].filter(x => x !== value).concat(value) });
 
@@ -1654,6 +2273,12 @@
                      * several quick changes make one request.
                      */
                     function askForPool() {
+                        if (s.ClockOnly) {
+                            poolKey = null;
+                            clearTimeout(poolTimer);
+                            get('Count').textContent = '';
+                            return;
+                        }
                         const now = at(minute);
                         const key = JSON.stringify([
                             now.limit,
@@ -1694,10 +2319,10 @@
                     get('Previous').addEventListener('click', () => advance(-1));
                     get('Next').addEventListener('click', () => advance(1));
 
-                    // The cross blocks the picture on show and moves on. It can be undone for a while.
+                    // The block sign blocks the picture on show and moves on. It can be undone for a while.
                     let undoTimer = 0;
-                    all('#ssafShow .block').forEach(cross =>
-                        cross.addEventListener('click', function (event) {
+                    all('#ssafShow .block').forEach(sign =>
+                        sign.addEventListener('click', function (event) {
                             const item = onShow;
                             // The second half of a double click would block the next picture.
                             if (!item || event.detail > 1) return;
@@ -1741,6 +2366,7 @@
                         clearTimeout(turn);
                         clearTimeout(goodbye);
                         if (!painter || !s || !page.isConnected || page.classList.contains('hide')) return;
+                        if (s.ClockOnly) return;
                         if (!pool.length) {
                             current = onShow = screen.title = null;
                             stage.ssafNext = null;
@@ -1762,8 +2388,8 @@
                                 item.BackdropImageTags[0],
                                 show.classList.contains('full') ? 1920 : 960
                             ),
-                            s.Transition,
-                            s.PictureSeconds,
+                            s,
+                            false,
                             function (arrival) {
                                 screen.settled = Date.now() + arrival;
                                 screen.titleGone = false;
@@ -1787,10 +2413,10 @@
                         keepTime();
                     }
 
-                    // Pointing at the cross holds the picture, so it cannot change just before the click.
-                    let held = false; // the pointer rests on the cross
-                    all('#ssafShow .block').forEach(cross =>
-                        cross.addEventListener('pointerenter', function (event) {
+                    // Pointing at the block sign holds the picture, so it cannot change just before the click.
+                    let held = false; // the pointer rests on the block sign
+                    all('#ssafShow .block').forEach(sign =>
+                        sign.addEventListener('pointerenter', function (event) {
                             if (event.pointerType !== 'mouse') return;
                             held = true;
                             clearTimeout(turn);
@@ -1800,8 +2426,8 @@
                             painter.paint(screen, s, minute);
                         })
                     );
-                    all('#ssafShow .block').forEach(cross =>
-                        cross.addEventListener('pointerleave', function () {
+                    all('#ssafShow .block').forEach(sign =>
+                        sign.addEventListener('pointerleave', function () {
                             if (!held) return;
                             held = false;
                             keepTime();
@@ -1822,7 +2448,7 @@
                                     screen.titleGone = true;
                                     painter.paint(screen, s, minute);
                                 },
-                                time - painter.titleGap(s)
+                                time - painter.titleLead(s)
                             );
                     }
 
@@ -1830,12 +2456,30 @@
 
                     const show = get('Show');
                     let idle = 0; // timer that hides the controls
+                    let tip = null; // the tip about the arrow keys, while it shows
+                    let tipDue = false; // it comes once the controls are out of its way
 
                     /** Shows the full screen controls, and hides them again after four seconds. */
                     function wake() {
                         clearTimeout(idle);
+                        endTip();
                         show.classList.remove('idle');
-                        if (show.classList.contains('full')) idle = setTimeout(() => show.classList.add('idle'), 4000);
+                        if (show.classList.contains('full')) idle = setTimeout(rest, 4000);
+                    }
+
+                    /** Hides the full screen controls. The first time, the tip comes in their place. */
+                    function rest() {
+                        show.classList.add('idle');
+                        if (!tipDue || tip || !painter || !painter.showTip || !s || s.ClockOnly || !s.ArrowKeys) return;
+                        tipDue = false;
+                        const box = (tip = painter.showTip(screen.over));
+                        setTimeout(() => tip === box && endTip(), painter.tipTime);
+                    }
+
+                    /** Takes the tip away. */
+                    function endTip() {
+                        if (tip) painter.endTip(tip);
+                        tip = null;
                     }
 
                     /** Switches the preview between its place on the page and the full screen. */
@@ -1850,7 +2494,7 @@
 
                     // Fills the window at once, then the whole screen if the browser allows it. Some never answer
                     // that request.
-                    get('Full').addEventListener('click', function () {
+                    function openFull() {
                         const root = document.documentElement;
                         show.popover = 'manual';
                         show.showPopover();
@@ -1860,7 +2504,26 @@
                             root.requestFullscreen().catch(function () {
                                 /* it still fills the window */
                             });
+                        tipDue = true;
+                    }
+                    get('Full').addEventListener('click', openFull);
+
+                    // The tip is too small to read in the little preview, so it shows on the full screen, at once.
+                    get('Tip').addEventListener('click', function () {
+                        openFull();
+                        clearTimeout(idle);
+                        idle = setTimeout(rest, 900);
                     });
+
+                    // Browsers also report a movement when only the page under a resting mouse has changed.
+                    let lastPlace = '';
+                    function reallyMoved(event) {
+                        if (event.type !== 'pointermove') return true;
+                        const place = event.screenX + ',' + event.screenY;
+                        const moved = place !== lastPlace;
+                        lastPlace = place;
+                        return moved;
+                    }
 
                     /** Leaves the full screen preview. */
                     function close() {
@@ -1879,7 +2542,9 @@
                     window.addEventListener('resize', function () {
                         if (painter && s && page.isConnected) painter.paint(screen, s, minute);
                     });
-                    ['pointermove', 'pointerdown', 'input'].forEach(name => show.addEventListener(name, wake));
+                    ['pointermove', 'pointerdown', 'input'].forEach(name =>
+                        show.addEventListener(name, event => reallyMoved(event) && wake())
+                    );
                     show.addEventListener('keydown', function (event) {
                         if (!show.classList.contains('full')) return;
                         wake();
@@ -1895,14 +2560,21 @@
                     // The cards at the top glide to their settings and point them out.
                     all('[data-go]').forEach(tile =>
                         tile.addEventListener('click', function () {
-                            const target = get(tile.dataset.go);
+                            const clock = s && s.ClockOnly;
+                            let place = tile.dataset.go + ((clock && tile.dataset.clock) || '');
+                            if (tile.dataset.go === 'Timing') {
+                                // Without shared times there is only the switch for them.
+                                if (clock) place = 'Clock';
+                                else if (s && !s.ManageBrowsers) place = 'Everywhere';
+                            }
+                            const target = get(place);
                             const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
                             target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
                             target.animate(
                                 [
-                                    { boxShadow: '0 0 0 3px transparent' },
-                                    { boxShadow: '0 0 0 3px #00a4dc' },
-                                    { boxShadow: '0 0 0 3px transparent' }
+                                    { boxShadow: 'inset 0 0 0 3px transparent' },
+                                    { boxShadow: 'inset 0 0 0 3px #00a4dc' },
+                                    { boxShadow: 'inset 0 0 0 3px transparent' }
                                 ],
                                 { duration: 1600, delay: 400 }
                             );
@@ -2133,6 +2805,156 @@
 
                     let listsKey = null; // what the lists were last drawn from
 
+                    /** Gets Easter Sunday of a year, by the usual rule for the western churches. */
+                    function easter(year) {
+                        const c = Math.floor(year / 100);
+                        const g = year % 19;
+                        const h = (c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30;
+                        const i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - g) / 11));
+                        const j = (year + Math.floor(year / 4) + i + 2 - c + Math.floor(c / 4)) % 7;
+                        return new Date(year, 2, 28 + i - j);
+                    }
+
+                    /** Gets the next day that is known all over the world, to suggest for the countdown. */
+                    function nextHoliday(today) {
+                        const year = today.getFullYear();
+                        return [
+                            ["Valentine's Day", new Date(year, 1, 14)],
+                            ['Easter', easter(year)],
+                            ["Workers' Day", new Date(year, 4, 1)],
+                            ['Christmas', new Date(year, 11, 25)],
+                            ['New Year', new Date(year + 1, 0, 1)]
+                        ].find(([, day]) => day >= today);
+                    }
+
+                    /** Writes a day as the settings keep it: 2027-01-01. */
+                    const isoDay = day =>
+                        [day.getFullYear(), day.getMonth() + 1, day.getDate()]
+                            .map(part => String(part).padStart(2, '0'))
+                            .join('-');
+
+                    /** Tells why the countdown would not show, and offers a day that would. */
+                    function drawCountdown() {
+                        const clock = new Date();
+                        const today = new Date(clock.getFullYear(), clock.getMonth(), clock.getDate());
+                        const [name, day] = nextHoliday(today);
+                        const long = date =>
+                            date.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+                        form.querySelector('[data-key=CountdownName]').placeholder = name;
+
+                        const parts = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s.CountdownDate || '');
+                        const passed = parts && s.CountdownDate < isoDay(today);
+                        const offers = [];
+                        if (passed) {
+                            // The same day in the first year it comes round, which for 29 February can take a while.
+                            let year = today.getFullYear();
+                            let again;
+                            do again = new Date(year++, parts[2] - 1, parts[3]);
+                            while (again < today || again.getDate() !== Number(parts[3]));
+                            offers.push(['Use ' + long(again), { CountdownDate: isoDay(again) }]);
+                        }
+                        if (s.CountdownName !== name || s.CountdownDate !== isoDay(day))
+                            offers.push([
+                                'Count down to ' + name + ', ' + long(day),
+                                { CountdownName: name, CountdownDate: isoDay(day) }
+                            ]);
+                        const note = passed
+                            ? 'That day has passed, so nothing shows. Check the year.'
+                            : !parts && s.CountdownName
+                              ? 'Choose the day, and the countdown shows.'
+                              : parts && !s.CountdownName
+                                ? 'Give the day a name, and the countdown shows.'
+                                : '';
+                        const drawn = JSON.stringify([note, offers]);
+                        if (get('DayFix').drawn === drawn) return;
+                        get('DayFix').drawn = drawn;
+                        get('DayNote').textContent = note;
+                        get('DayFix').replaceChildren(
+                            ...offers.map(([label, values]) =>
+                                make('button', { type: 'button', textContent: label, onclick: () => change(values) })
+                            )
+                        );
+                    }
+
+                    let outside = null; // the weather outside
+                    let asked = 0; // when it was asked for
+
+                    /** Asks for the weather while its switch is on, and tells what was found. */
+                    function drawWeather() {
+                        if (!clocks || !screen) return;
+                        const on = s.ClockOnly && s.ClockWeather && possible('ClockBackground').includes('Sky');
+                        const wanted = weathers[get('WeatherTry').value];
+                        // A weather to try keeps the real sunrise and sunset.
+                        screen.weather =
+                            wanted && wanted[1]
+                                ? Object.assign(
+                                      {},
+                                      wanted[1],
+                                      outside && { Sunrise: outside.Sunrise, Sunset: outside.Sunset }
+                                  )
+                                : outside || {};
+                        if (!on || Date.now() - asked < 300000) return;
+                        asked = Date.now();
+                        get('WeatherNote').textContent = 'Looking outside';
+                        ApiClient.fetch({
+                            type: 'GET',
+                            url: ApiClient.getUrl('ScreensaverAgeFilter/Weather', { attempt: true })
+                        })
+                            .then(response => (response.status === 200 ? response.json() : null))
+                            .catch(() => null)
+                            .then(function (weather) {
+                                outside = weather;
+                                const words = weather && weathers.find(x => x[1] && x[1].Kind === weather.Kind);
+                                get('WeatherNote').replaceChildren(
+                                    weather
+                                        ? (weather.Place ? weather.Place + ': ' : 'Now: ') +
+                                              words[0].toLowerCase() +
+                                              ', wind ' +
+                                              weather.Wind +
+                                              ' km/h. '
+                                        : 'The weather could not be found, so the usual sky shows. ',
+                                    'From ',
+                                    link('Open-Meteo', 'https://open-meteo.com/'),
+                                    ' and ',
+                                    link('GeoJS', 'https://www.geojs.io/'),
+                                    '.'
+                                );
+                                draw();
+                            });
+                    }
+
+                    /** Makes a link that opens in a new tab. */
+                    const link = (textContent, href) =>
+                        make('a', { textContent, href, target: '_blank', rel: 'noopener noreferrer' });
+
+                    /** Draws the small pictures on the clock's buttons, in the chosen colour and thickness. */
+                    function drawMinis() {
+                        if (!clocks) return;
+                        const plain = {
+                            ClockRandomFace: false,
+                            ClockRandomBackground: false,
+                            ClockScale: 150,
+                            ClockTwelve: false,
+                            ClockDrift: false
+                        };
+                        extras.forEach(([key]) => {
+                            plain[key] = false;
+                        });
+                        all('[data-pick=ClockFace] button, [data-pick=ClockBackground] button').forEach(function (b) {
+                            const place = b.closest('[data-pick]').dataset.pick;
+                            const box = b.querySelector('.mini');
+                            const only = place === 'ClockFace' ? { ClockBackground: 'Black' } : { ClockFace: 'Blank' };
+                            b.mini = b.mini || { over: box };
+                            box.style.setProperty('--u', box.clientWidth / 100 + 'px');
+                            clocks.paint(
+                                b.mini,
+                                Object.assign({}, s, plain, only, { [place]: b.dataset.value }),
+                                place === 'ClockFace' ? new Date(2027, 0, 1, 10, 9) : new Date(2027, 0, 1, 19, 15),
+                                true
+                            );
+                        });
+                    }
+
                     /** Brings the whole page up to date with the settings on screen. */
                     function draw() {
                         const now = at(minute);
@@ -2141,11 +2963,59 @@
                                 b.setAttribute('aria-pressed', String(s[box.dataset.pick]) === b.dataset.value)
                             )
                         );
+                        // With "Random" on, everything that can come up is marked.
+                        Object.keys(chances).forEach(key =>
+                            all('[data-pick=' + key + '] button').forEach(function (b) {
+                                const can = possible(key).includes(b.dataset.value);
+                                b.setAttribute('aria-pressed', can);
+                                b.classList.toggle('out', s[chances[key][0]] && !can);
+                            })
+                        );
+                        // "Clock only" sits with the ratings, but is a setting of its own: the limit stays as it was.
+                        all('[data-pick=MaxAge] button').forEach(function (b) {
+                            if (b.dataset.value === 'Clock') b.setAttribute('aria-pressed', s.ClockOnly);
+                            else if (s.ClockOnly) b.setAttribute('aria-pressed', false);
+                        });
+                        form.classList.toggle('clock', s.ClockOnly);
+                        Array.from(get('Adds').children).forEach(function (b) {
+                            b.setAttribute('aria-pressed', s[b.dataset.value]);
+                            // Two faces have no place for seconds.
+                            if (b.dataset.value === 'ClockSeconds')
+                                b.disabled = possible('ClockFace').every(x => x === 'Stacked' || x === 'Words');
+                        });
+                        // The other faces draw their own digits or have none, so there the fonts are greyed out.
+                        const typed = possible('ClockFace').some(x => x === 'Digital' || x === 'Stacked');
+                        all('[data-pick=ClockFont] button').forEach(b => (b.disabled = !typed));
+                        get('Font').querySelector('output').textContent = typed ? s.ClockFont : '';
+                        get('Colour').querySelector('output').textContent = s.ClockColor;
+                        get('Start').classList.toggle('off', !s.ManageBrowsers);
+                        get('Start').querySelector('input').disabled = !s.ManageBrowsers;
+                        get('KeyKids').hidden = s.ClockOnly;
+                        get('KeyUsual').textContent = s.ClockOnly ? 'Clock' : 'Usual limit';
+                        get('Status').textContent = s.ClockOnly ? 'Clock only, so no artwork is used.' : lastRun;
+                        drawMinis();
+                        // A year is typed digit by digit, so the note waits until the typing rests.
+                        clearTimeout(resting);
+                        const typing = document.activeElement && document.activeElement.dataset.key === 'CountdownDate';
+                        if (typing) resting = setTimeout(drawCountdown, 1200);
+                        else drawCountdown();
+                        drawWeather();
                         all('[data-chips]').forEach(box =>
                             Array.from(box.children).forEach(b =>
                                 b.setAttribute('aria-pressed', !s[box.dataset.chips].includes(b.dataset.value))
                             )
                         );
+                        // One slider serves every transition, each with its own time. "No effect" takes none.
+                        const pace = get('Pace').querySelector('input');
+                        if (s.Transition !== 'None') {
+                            pace.dataset.key = get('Pace').querySelector('output').dataset.out = s.Transition + 'Time';
+                            // The full name is for screen readers.
+                            pace.setAttribute('aria-label', effects.find(x => x[0] === s.Transition)[1] + ' duration');
+                        } else pace.setAttribute('aria-label', 'Transition duration');
+                        if (painter) {
+                            pace.max = painter.longestEffect(s) / 1000;
+                            form.querySelector('[data-key=TitleTime]').max = painter.longestTitle(s) / 1000;
+                        }
                         all('[data-key]').forEach(function (input) {
                             const value = s[input.dataset.key];
                             if (input.type === 'checkbox') input.checked = value;
@@ -2154,32 +3024,73 @@
                         });
                         // Folds up settings that have no effect, keeping their values.
                         all('.fold').forEach(function (fold) {
-                            const open = fold.dataset.unless ? !s[fold.dataset.unless] : s[fold.dataset.needs];
+                            const { unless, needs } = fold.dataset;
+                            // "Key=Value" needs one certain choice.
+                            const [key, value] = (needs || '').split('=');
+                            const met = !needs || (value ? possible(key).includes(value) : s[key]);
+                            const open = !(unless && s[unless]) && !!met;
                             fold.classList.toggle('open', open);
+                            // One inside another that is shut is out of reach too.
+                            const reach = !fold.closest('.fold:not(.open)');
                             fold.querySelectorAll('input, select').forEach(input => {
-                                input.disabled = !open;
+                                input.disabled = !reach;
                             });
                         });
+                        // Without an animation its slider rests at zero. The saved time stays as it was.
+                        const rest = function (id, still) {
+                            const slider = get(id).querySelector('input');
+                            get(id).classList.toggle('idle', still);
+                            slider.min = still ? 0 : 0.2;
+                            if (still) slider.value = 0;
+                            return still;
+                        };
+                        pace.disabled = rest('Pace', s.Transition === 'None');
+                        if (rest('TitlePace', s.TitleEntrance === 'None'))
+                            get('TitlePace').querySelector('input').disabled = true;
                         if (!form.classList.contains('drawn'))
                             requestAnimationFrame(() => requestAnimationFrame(() => form.classList.add('drawn')));
                         all('[data-out]').forEach(function (out) {
                             const value = s[out.dataset.out];
-                            out.textContent = out.dataset.out === 'ClockWeight' ? thicknesses[value - 1] : value + '%';
+                            // A slider's own value: a time can be shorter than the saved one when pictures change quickly.
+                            const slider = form.querySelector('[data-key=' + out.dataset.out + ']');
+                            out.textContent = out.dataset.out.endsWith('Time')
+                                ? Number(slider.value).toFixed(1) + ' sec'
+                                : out.dataset.out === 'ClockWeight' || out.dataset.out === 'ClockStroke'
+                                  ? thicknesses[value - 1]
+                                  : value + '%';
                         });
 
                         const tiles = {
-                            Age: ratingName(s.MaxAge),
-                            AgeNote: s.KidsHours
-                                ? ratingName(kidsAge()) + ' from ' + s.KidsStart + ' to ' + s.KidsEnd
-                                : 'All day',
-                            Start: s.ManageBrowsers ? Math.round(s.StartAfterSeconds / 6) / 10 + ' min' : 'Varies',
-                            StartNote: s.ManageBrowsers
-                                ? 'New picture every ' + s.PictureSeconds + ' sec'
-                                : 'Each browser decides',
+                            Age: s.ClockOnly ? 'Clock only' : ratingName(s.MaxAge),
+                            AgeNote: s.ClockOnly
+                                ? 'No artwork is shown'
+                                : s.KidsHours
+                                  ? ratingName(kidsAge()) + ' from ' + s.KidsStart + ' to ' + s.KidsEnd
+                                  : 'All day',
+                            // The clock has no pictures to change, so there this card shows the face.
+                            PaceName: s.ClockOnly ? 'Clock face' : 'Image duration',
+                            Pace: s.ClockOnly
+                                ? s.ClockRandomFace
+                                    ? 'Random'
+                                    : faces.find(x => x[0] === s.ClockFace)[1]
+                                : s.ManageBrowsers
+                                  ? s.PictureSeconds + ' sec'
+                                  : 'Varies',
+                            PaceNote: s.ClockOnly
+                                ? (s.ClockRandomBackground
+                                      ? 'Random'
+                                      : backgrounds.find(x => x[0] === s.ClockBackground)[1]) + ' background'
+                                : s.ManageBrowsers
+                                  ? 'On all devices'
+                                  : 'Each device decides',
                             Night: s.DimAtNight ? s.NightBrightness + '%' : 'Off',
                             NightNote: s.DimAtNight ? s.NightStart + ' to ' + s.NightEnd : s.Brightness + '% all day',
                             Black: s.BlackScreen ? s.BlackStart : 'Off',
-                            BlackNote: s.BlackScreen ? 'Until ' + s.BlackEnd : 'Pictures all night'
+                            BlackNote: s.BlackScreen
+                                ? 'Until ' + s.BlackEnd
+                                : s.ClockOnly
+                                  ? 'Clock all night'
+                                  : 'Pictures all night'
                         };
                         all('[data-tile]').forEach(node => {
                             node.textContent = tiles[node.dataset.tile];
@@ -2195,7 +3106,7 @@
                         get('Minute').value = minute;
                         get('Now').textContent = now.black
                             ? 'Black screen'
-                            : (now.limit < 0 ? 'No limit' : 'Up to ' + ratingName(now.limit)) +
+                            : (s.ClockOnly ? 'Clock' : now.limit < 0 ? 'No limit' : 'Up to ' + ratingName(now.limit)) +
                               ', ' +
                               now.bright +
                               '% brightness';
@@ -2236,7 +3147,60 @@
                         );
                     }
 
-                    choices('[data-pick=MaxAge]', ratings, value => change({ MaxAge: value }));
+                    choices(
+                        '[data-pick=MaxAge]',
+                        ratings.concat([['Clock', 'Clock only', 'No pictures']]),
+                        function (value) {
+                            if (value === 'Clock') return change({ ClockOnly: true });
+                            const back = s.ClockOnly;
+                            change({ ClockOnly: false, MaxAge: value });
+                            return back && advance(1);
+                        }
+                    );
+                    choices('[data-pick=ClockFace]', faces, value => choose('ClockFace', value));
+                    choices('[data-pick=ClockBackground]', backgrounds, value => choose('ClockBackground', value));
+                    all('.four button').forEach(b =>
+                        b.replaceChildren(make('div', { className: 'mini' }), make('b', { textContent: b.textContent }))
+                    );
+                    choices(
+                        '[data-pick=ClockFont]',
+                        clockFonts.map(name => [name, '']),
+                        value => change({ ClockFont: value })
+                    );
+                    all('[data-pick=ClockFont] button').forEach(function (b) {
+                        b.title = b.dataset.value;
+                        b.setAttribute('aria-label', b.dataset.value);
+                        const digits = b.appendChild(make('div', { textContent: '12' }));
+                        if (clocks) clocks.setType(digits, { ClockFont: b.dataset.value, ClockStroke: 3 });
+                    });
+                    choices(
+                        '[data-pick=ClockColor]',
+                        clockColors.map(name => [name, '']),
+                        value => change({ ClockColor: value })
+                    );
+                    all('[data-pick=ClockColor] button').forEach(function (b) {
+                        b.title = b.dataset.value;
+                        b.setAttribute('aria-label', b.dataset.value);
+                        b.style.setProperty(
+                            '--c',
+                            (clocks && clocks.colors[b.dataset.value]) ||
+                                'conic-gradient(#ff5a52, #ffb84d, #4be08a, #5aa2ff, #ff8ad0, #ff5a52)'
+                        );
+                    });
+                    choices(
+                        '[data-pick=ClockTwelve]',
+                        [
+                            [false, '24 hours'],
+                            [true, '12 hours']
+                        ],
+                        value => change({ ClockTwelve: value })
+                    );
+                    choices('#ssafAdds', extras, key => change({ [key]: !s[key] }));
+                    form.querySelector('[data-key=ClockZone]').append(
+                        ...zones
+                            .map(zone => new Option(zone.split('/').pop().replace(/_/g, ' '), zone))
+                            .sort((a, b) => (a.text < b.text ? -1 : 1))
+                    );
                     choices('[data-pick=Transition]', effects, function (value) {
                         change({ Transition: value });
                         advance(1);
@@ -2257,7 +3221,8 @@
                         input.addEventListener('input', function () {
                             const key = input.dataset.key;
                             if (input.type === 'checkbox') return change({ [key]: input.checked });
-                            if (key === 'TitleStyle' || key === 'TitleEntrance') return change({ [key]: input.value });
+                            if (key === 'TitleStyle' || key === 'TitleEntrance' || 'text' in input.dataset)
+                                return change({ [key]: input.value });
                             if (!input.value) return undefined; // half-typed: keep the last value until it is complete
                             return change({
                                 [key]:
@@ -2267,10 +3232,47 @@
                             });
                         })
                     );
+                    // Shows a new animation time in the preview once the slider rests.
+                    let replay = 0;
+                    const whenSet = (id, show) =>
+                        get(id).addEventListener('input', function () {
+                            clearTimeout(replay);
+                            replay = setTimeout(show, 300);
+                        });
+                    whenSet('Pace', () => advance(1));
+                    whenSet('TitlePace', function () {
+                        if (!painter || !screen.title) return;
+                        screen.titleGone = false;
+                        screen.drawn = null; // so that the title comes in again
+                        painter.paint(screen, s, minute);
+                        keepTime();
+                    });
                     get('Minute').addEventListener('input', event => {
                         minute = Number(event.target.value);
+                        follows = false;
                         draw();
                     });
+
+                    get('WeatherTry').append(
+                        ...weathers.map(([label], i) => make('option', { value: i, textContent: label }))
+                    );
+                    get('WeatherTry').addEventListener('input', function (event) {
+                        event.stopPropagation();
+                        draw();
+                    });
+
+                    // Keeps the clock in the preview ticking.
+                    const tick = setInterval(function () {
+                        if (!page.isConnected) clearInterval(tick);
+                        if (!page.isConnected || !painter || !s || !s.ClockOnly) return;
+                        if (document.hidden || page.classList.contains('hide')) return;
+                        const clock = new Date();
+                        const real = clock.getHours() * 60 + clock.getMinutes();
+                        if (follows && minute !== real) {
+                            minute = real;
+                            draw();
+                        } else painter.paint(screen, s, minute);
+                    }, 250);
 
                     // ---- Loading and saving
 
@@ -2285,7 +3287,7 @@
                             })
                             .then(function (last) {
                                 get('Status').classList.toggle('ran', !!last);
-                                get('Status').textContent = last
+                                lastRun = last
                                     ? 'Last ran ' +
                                       new Date(last.Time).toLocaleString([], {
                                           dateStyle: 'medium',
@@ -2297,15 +3299,18 @@
                                       last.Checked +
                                       ' titles allowed.'
                                     : 'Has not run since the server started.';
+                                if (!s || !s.ClockOnly) get('Status').textContent = lastRun;
                             })
                             .catch(function () {
-                                get('Status').textContent = 'Could not check when it last ran.';
+                                lastRun = 'Could not check when it last ran.';
+                                if (!s || !s.ClockOnly) get('Status').textContent = lastRun;
                             });
                     }
 
                     page.addEventListener('pageshow', function () {
                         const clock = new Date();
                         minute = clock.getHours() * 60 + clock.getMinutes();
+                        follows = true;
                         if (!painter) get('Count').textContent = 'Reload Jellyfin to see the preview.';
                         Dashboard.showLoadingMsg();
                         ApiClient.getPluginConfiguration(pluginId)
