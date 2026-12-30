@@ -90,16 +90,22 @@
             font-weight: 100 900;
         }
 
-        /* Dimming. */
-        body.screensaver-noScroll .slideshowDialog {
-            filter: brightness(var(--ssaf-brightness, 1));
-            transition: filter 3s;
+        /* Dimming: a see-through black layer, which looks the same as a brightness filter and is far lighter to draw. */
+        .ssaf-dim {
+            background: #000;
+            opacity: 0;
+            transition: opacity 3s;
+        }
+        body.screensaver-noScroll .slideshowDialog .ssaf-dim {
+            z-index: 2;
+            opacity: calc(1 - var(--ssaf-brightness, 1));
         }
 
         /* The layers: the pictures, what is written on them, a shade behind the writing, and the black screen. */
         .ssaf-stage,
         .ssaf-over,
         .ssaf-shade,
+        .ssaf-dim,
         .ssaf-black {
             position: absolute;
             top: 0;
@@ -111,6 +117,10 @@
             z-index: 5;
             overflow: hidden;
             background: #000;
+        }
+        /* Jellyfin's own slideshow is not drawn while the stage covers it. */
+        .ssaf-covered .slideshowSwiperContainer {
+            visibility: hidden;
         }
         .ssaf-stage img {
             position: absolute;
@@ -249,6 +259,22 @@
                 backdrop-filter: blur(calc(var(--u) * 2.4)) saturate(1.5);
             }
         }
+        /* Televisions have too little power to blur a moving picture. They get a small blurred copy of it instead. */
+        .ssaf-light .ssaf-menu {
+            overflow: hidden;
+            background: #0c0f15;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+        .ssaf-menu canvas {
+            position: absolute;
+            z-index: -1;
+            left: calc(var(--u) * -32);
+            bottom: calc(var(--u) * -5);
+            width: calc(var(--u) * 100);
+            height: var(--height);
+            opacity: 0.42;
+        }
         .ssaf-menu b {
             display: block;
             min-height: 1.2em;
@@ -325,6 +351,11 @@
             background: linear-gradient(90deg, rgba(8, 10, 14, 0.9) 40%, rgba(8, 10, 14, 0.6));
             -webkit-backdrop-filter: blur(calc(var(--u) * 0.7));
             backdrop-filter: blur(calc(var(--u) * 0.7));
+        }
+        .ssaf-light .ssaf-info {
+            background: linear-gradient(90deg, rgba(8, 10, 14, 0.94) 40%, rgba(8, 10, 14, 0.78));
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
         }
         .ssaf-info img {
             flex: none;
@@ -507,7 +538,7 @@
     // ---- Title and clock
 
     /**
-     * Makes the layer over the pictures: shade, title, clock and black screen.
+     * Makes the layer over the pictures: shade, title, clock, black screen and dimming.
      * The settings page uses it too, for its preview.
      */
     function makeScreen(host) {
@@ -525,6 +556,7 @@
             name: add(over, 'name'),
             clock: add(over, 'clock'),
             black: add(over, 'black'),
+            dim: add(over, 'dim'),
             title: null
         };
     }
@@ -580,7 +612,7 @@
 
     /**
      * Shows the current title, or sends it away.
-     * 
+     *
      * screen.title is { Name, Year, Rating, LogoUrl }, or null while it is not known.
      * screen.titleGone is set shortly before the picture goes, so that the title leaves first.
      */
@@ -626,7 +658,7 @@
             const logo = new Image();
             logo.alt = title.Name;
             box.className = 'ssaf-logo'; // the year and rating are centred under it
-            logo.onload = () => {
+            const finish = () => {
                 const { picture, aside } = trimmed(logo);
                 const width = picture.naturalWidth || picture.width;
                 const height = picture.naturalHeight || picture.height;
@@ -643,6 +675,8 @@
                 facts.style.left = aside + '%';
                 enter();
             };
+            // Reading a logo takes a television a moment, so it waits until the picture has arrived.
+            logo.onload = () => setTimeout(finish, Math.max(0, (screen.settled || 0) - Date.now()));
             logo.onerror = () => {
                 box.className = '';
                 logo.replaceWith(words);
@@ -668,7 +702,7 @@
             const canvas = document.createElement('canvas');
             const width = (canvas.width = logo.naturalWidth),
                 height = (canvas.height = logo.naturalHeight);
-            const pen = canvas.getContext('2d');
+            const pen = canvas.getContext('2d', { willReadFrequently: true });
             pen.drawImage(logo, 0, 0);
             const pixels = pen.getImageData(0, 0, width, height).data;
             let left = width,
@@ -704,13 +738,58 @@
 
     // ---- Pictures
 
+    let ready = []; // pictures loaded ahead of time: { url, image, done }
+
+    /**
+     * Loads a picture and unpacks it, so that showing it takes no work in the middle of an effect.
+     * Returns the entry in the list above, which has a promise for when it is done.
+     */
+    function load(url) {
+        const known = ready.find(entry => entry.url === url);
+        if (known) return known;
+        const image = new Image();
+        const entry = { url: url, image: image };
+        entry.done = new Promise((resolve, reject) => {
+            image.onload = () => {
+                // Some browsers cannot unpack ahead of time. The picture can be shown all the same.
+                if (image.decode) image.decode().then(resolve, resolve);
+                else resolve();
+            };
+            image.onerror = reject;
+        });
+        entry.done.catch(() => {
+            ready = ready.filter(other => other !== entry); // so that it is tried again next time
+        });
+        image.src = url;
+        ready.push(entry);
+        return entry;
+    }
+
+    /** Gets the pictures around the one on screen ready: the next two, and the previous one. Lets go of all others. */
+    function loadAround(url) {
+        const swiper = slideshow();
+        if (!swiper || !swiper.virtual) return;
+        const slides = swiper.virtual.slides;
+        const place = swiper.activeIndex;
+        // Jellyfin's own code for a slide is the only place that has the exact address of its picture.
+        const addressOf = i => {
+            const code = slides[i] ? swiper.params.virtual.renderSlide(slides[i], i) : '';
+            return (/data-original="([^"]+)"/.exec(code) || [])[1];
+        };
+        const wanted = [place + 1, place + 2, place - 1].map(addressOf).filter(Boolean);
+        ready = ready.filter(entry => entry.url === url || wanted.includes(entry.url));
+        wanted.forEach(load);
+    }
+
     /** Brings a picture onto a stage with the chosen effect. The settings page uses this too, for its preview. */
     function play(stage, url, effect, seconds, onShown) {
-        const next = new Image();
+        const entry = load(url);
+        const next = entry.image;
         stage.ssafNext = next;
-        next.onload = function () {
+        const show = () => {
+            ready = ready.filter(other => other !== entry);
             if (stage.ssafNext !== next) return; // a newer picture was asked for while this one loaded
-            const old = Array.from(stage.children);
+            const old = Array.from(stage.children).filter(node => node !== next);
             const first = old.length === 0;
             const run = (node, frames, duration, delay) =>
                 node.animate(frames, { duration: duration, delay: delay || 0, easing: 'ease-in-out', fill: 'both' });
@@ -744,7 +823,9 @@
             if (entrance) entrance.onfinish = clear;
             else clear();
         };
-        next.src = url;
+        entry.done.then(show, () => {
+            /* The picture could not be loaded, so the last one stays. */
+        });
     }
 
     // For the settings page, which draws its preview with the same code.
@@ -784,16 +865,12 @@
             dataType: 'json'
         });
 
-    // The browser shows the address of a link in a corner, on top of the pictures, when that link was selected or lay under
-    // the mouse pointer as the screensaver started. A pointer that rests does not always make it go away. A selected link
-    // goes before the one under the pointer, so select an empty link, which has no address to show. Afterwards the page
-    // gets back what was selected.
     let selected = null; // what was selected on the page behind
     let empty = null; // the empty link
 
     /**
      * Keeps the browser from showing a link's address on top of the pictures.
-     * 
+     *
      * The browser shows it in a corner when the link was selected, or lay under the mouse pointer, as the
      * screensaver started. A pointer that rests does not always make it go away. A selected link goes before the one
      * under the pointer, so this selects an empty link, which has no address to show. Afterwards the page gets back
@@ -837,12 +914,14 @@
                 screen = stage = shown = listKey = menu = null;
                 blocked = [];
                 undo = [];
+                ready = [];
             }
             return;
         }
 
         if (!screen || screen.host !== dialog) {
             screen = makeScreen(dialog);
+            screen.over.classList.toggle('ssaf-light', television);
             stage = shown = null;
             listKey = display.ListKey;
         }
@@ -852,10 +931,12 @@
         if (native && stage) {
             stage.remove();
             stage = shown = null;
+            dialog.classList.remove('ssaf-covered');
         } else if (!native && !stage) {
             stage = document.createElement('div');
             stage.className = 'ssaf-stage';
             dialog.append(stage);
+            dialog.classList.add('ssaf-covered');
             shown = null;
         }
 
@@ -888,6 +969,8 @@
             slide.visible = true;
             here.title = slide.title || null;
             hint(here, arrival);
+            // Not during the effect, which needs all the power there is.
+            if (!native) setTimeout(() => screen === here && shown === slide && loadAround(url), arrival);
         };
         if (native) onShown(400);
         else play(stage, url, instantly ? 'None' : display.Transition, display.PictureSeconds, onShown);
@@ -1078,6 +1161,11 @@
         row.append(draw(shape), text);
     }
 
+    // Browsers built into televisions, which have far less power than a computer.
+    const television = /Web0S|webOS|Tizen|SMART-TV|SmartTV|NetCast|BRAVIA|Android.*TV|CrKey|AFT[A-Z]/.test(
+        navigator.userAgent
+    );
+
     // Phones have no arrow keys.
     const phone =
         window.matchMedia('(pointer: coarse)').matches && /Mobi|iPhone|iPad|Android(?!.*TV)/.test(navigator.userAgent);
@@ -1203,11 +1291,28 @@
             });
     }
 
+    /** Puts a small copy of the picture behind the menu of a television. Stretching it that far blurs it by itself. */
+    function frost(small) {
+        if (!television || !menu || menu.reading) return;
+        const glass = menu.glass || document.createElement('canvas');
+        const pen = glass.getContext('2d');
+        glass.width = 32;
+        glass.height = 18;
+        pen.imageSmoothingQuality = 'high';
+        pen.drawImage(small, 0, 0, 32, 18);
+        if (menu.glass) return;
+        menu.glass = glass;
+        glass.style.setProperty('--height', screen.host.clientHeight + 'px');
+        menu.box.prepend(glass);
+    }
+
     /** Gives the highlight the picture's strongest colour. */
     function colour(slide) {
         const here = screen;
         const use = () => {
-            if (screen === here && shown === slide) here.over.style.setProperty('--tint', slide.tint);
+            if (screen !== here || shown !== slide) return;
+            here.over.style.setProperty('--tint', slide.tint);
+            frost(slide.small);
         };
         if (slide.tint) {
             use();
@@ -1218,9 +1323,10 @@
         small.onload = () => {
             try {
                 slide.tint = strongest(small);
+                slide.small = small;
             } catch (error) {
-                return;
-            } // the last colour stays
+                return; // the last colour stays
+            }
             use();
         };
         small.src = window.ApiClient.getScaledImageUrl(slide.id, {

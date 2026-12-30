@@ -41,7 +41,7 @@ A new install starts with these settings: artwork up to PG-13, no Horror, a star
 ## Good to know
 
 - It works where Jellyfin shows its web page. Apps with their own screens, such as those for Android TV, are most likely not affected.
-- Tested in Microsoft Edge on Windows, with Jellyfin 10.11.11. It has not been tested on phones or with a TV's own browser yet. Reports are welcome.
+- Tested in Microsoft Edge on Windows, with Jellyfin 10.11.11. It also works on an LG TV with webOS. It has not been tested on phones yet. Reports are welcome.
 - The age limit covers the screensaver's artwork only. It does not replace Jellyfin's parental controls for the library itself.
 - Anyone signed in can block a picture or hide a title from the screensaver. If you share your server widely, switch off **Arrow keys during the screensaver**.
 - The plugin recognises the screensaver by the way it asks for pictures. After a Jellyfin update, check on the settings page that "Last ran" still changes.

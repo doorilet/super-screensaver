@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/doorilet/super-screensaver/main/pictures/picture.jpg",
     "versions": [
       {
+        "version": "2.1.4.0",
+        "changelog": "Smoother on televisions: pictures are loaded ahead of time, and dimming and the menu are much lighter to draw.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/doorilet/super-screensaver/releases/download/v2.1.4/super-screensaver-2.1.4.zip",
+        "checksum": "56ce88470e9d5bb19cd680af095d6309",
+        "timestamp": "2026-12-30T00:50:20Z"
+      },
+      {
         "version": "2.1.3.0",
         "changelog": "First public release. Built to work with every Jellyfin 10.11 version, not only the newest.",
         "targetAbi": "10.11.0.0",
