@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
     <head>
         <meta charset="utf-8" />
@@ -7,7 +7,6 @@
     <body>
         <div id="ScreensaverAgeFilterPage" data-role="page" class="page type-interior pluginConfigurationPage">
             <style>
-
                 /* The colours. */
                 #ScreensaverAgeFilterPage {
                     --card: #14181f;
@@ -204,6 +203,48 @@
                     color: var(--dim);
                     font-size: 13.5px;
                 }
+                /* A switch and everything that depends on it share one box, which folds up while the switch is off. */
+                #ssaf .group {
+                    margin-top: 12px;
+                    background: var(--sunk);
+                    border: 1px solid var(--line);
+                    border-radius: 12px;
+                }
+                #ssaf .group .row {
+                    margin: 0;
+                    background: none;
+                    border: 0;
+                }
+                #ssaf .fold {
+                    display: grid;
+                    grid-template-rows: 0fr;
+                    visibility: hidden;
+                    opacity: 0;
+                }
+                #ssaf .fold.open {
+                    grid-template-rows: 1fr;
+                    visibility: visible;
+                    opacity: 1;
+                }
+                /* Not while the page opens: the boxes then start out the way they were saved. */
+                #ssaf.drawn .fold {
+                    transition:
+                        grid-template-rows 0.32s cubic-bezier(0.3, 0, 0.2, 1),
+                        opacity 0.32s,
+                        visibility 0.32s;
+                }
+                #ssaf .fold > div {
+                    min-height: 0;
+                    overflow: hidden;
+                }
+                #ssaf .fold > div > div {
+                    margin: 0 16px;
+                    padding: 16px 0;
+                    border-top: 1px solid var(--line);
+                }
+                #ssaf .fold .inside > h3 {
+                    margin-top: 0;
+                }
                 #ssaf .switch {
                     appearance: none;
                     -webkit-appearance: none;
@@ -361,9 +402,6 @@
                     margin: 0;
                     accent-color: var(--accent);
                     cursor: pointer;
-                }
-                #ssaf .off {
-                    opacity: 0.45;
                 }
 
                 /* The bar with Save and Discard, which stays in view. */
@@ -1022,63 +1060,70 @@
                                     <p class="note">
                                         See a picture you don't want? Press the red cross on the preview.
                                     </p>
-                                    <label class="row">
-                                        <span>
-                                            <b>Arrow keys during the screensaver</b>
-                                            <small>
-                                                For keyboards and TV remotes. Left and right change the picture. Up or
-                                                down opens a menu, where you can start watching it, read about it, add
-                                                it to your favourites or block it. Anyone signed in can use them. When
-                                                this is off, any key closes the screensaver, and the pictures it showed
-                                                are listed here instead.
-                                            </small>
-                                        </span>
-                                        <input type="checkbox" class="switch" data-key="ArrowKeys" />
-                                    </label>
-                                    <!-- Only while the arrow keys are off -->
-                                    <div id="ssafRecentCard" hidden>
-                                        <h3>Recently shown</h3>
-                                        <p class="note">
-                                            Did a picture slip through? Block that picture, or hide the title for good.
-                                        </p>
-                                        <div
-                                            class="recent"
-                                            id="ssafRecentPart"
-                                            role="group"
-                                            aria-label="Recently shown pictures"
-                                            hidden
-                                        >
-                                            <div class="frame">
-                                                <img id="ssafRecentPicture" alt="" />
-                                                <button
-                                                    type="button"
-                                                    class="turn back"
-                                                    id="ssafNewer"
-                                                    aria-label="Newer picture"
-                                                >
-                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                                        <path d="M15 5l-7 7 7 7" />
-                                                    </svg>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    class="turn on"
-                                                    id="ssafOlder"
-                                                    aria-label="Older picture"
-                                                >
-                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                                        <path d="M9 5l7 7-7 7" />
-                                                    </svg>
-                                                </button>
+                                    <div class="group">
+                                        <label class="row">
+                                            <span>
+                                                <b>Arrow keys during the screensaver</b>
+                                                <small>
+                                                    For keyboards and TV remotes. Left and right change the picture. Up
+                                                    or down opens a menu, where you can start watching it, read about
+                                                    it, add it to your favourites or block it. Anyone signed in can use
+                                                    them. When this is off, any key closes the screensaver, and the
+                                                    pictures it showed are listed here instead.
+                                                </small>
+                                            </span>
+                                            <input type="checkbox" class="switch" data-key="ArrowKeys" />
+                                        </label>
+                                        <!-- Only while the arrow keys are off -->
+                                        <div class="fold" data-unless="ArrowKeys">
+                                            <div>
+                                                <div class="inside">
+                                                    <h3>Recently shown</h3>
+                                                    <p class="note">
+                                                        Did a picture slip through? Block that picture, or hide the
+                                                        title for good.
+                                                    </p>
+                                                    <div
+                                                        class="recent"
+                                                        id="ssafRecentPart"
+                                                        role="group"
+                                                        aria-label="Recently shown pictures"
+                                                        hidden
+                                                    >
+                                                        <div class="frame">
+                                                            <img id="ssafRecentPicture" alt="" />
+                                                            <button
+                                                                type="button"
+                                                                class="turn back"
+                                                                id="ssafNewer"
+                                                                aria-label="Newer picture"
+                                                            >
+                                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                                    <path d="M15 5l-7 7 7 7" />
+                                                                </svg>
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                class="turn on"
+                                                                id="ssafOlder"
+                                                                aria-label="Older picture"
+                                                            >
+                                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                                    <path d="M9 5l7 7-7 7" />
+                                                                </svg>
+                                                            </button>
+                                                        </div>
+                                                        <div class="about">
+                                                            <b id="ssafRecentName"></b>
+                                                            <span id="ssafRecentPlace"></span>
+                                                        </div>
+                                                        <p class="note" id="ssafRecentTime"></p>
+                                                        <div id="ssafRecentTools"></div>
+                                                    </div>
+                                                    <p class="note" id="ssafNoRecent">Nothing has been shown yet.</p>
+                                                </div>
                                             </div>
-                                            <div class="about">
-                                                <b id="ssafRecentName"></b>
-                                                <span id="ssafRecentPlace"></span>
-                                            </div>
-                                            <p class="note" id="ssafRecentTime"></p>
-                                            <div id="ssafRecentTools"></div>
                                         </div>
-                                        <p class="note" id="ssafNoRecent">Nothing has been shown yet.</p>
                                     </div>
                                     <div class="blockedhead">
                                         <h3>
@@ -1102,29 +1147,35 @@
                                     <p class="note">Unrated titles stay hidden unless you choose No limit.</p>
                                     <h3 style="margin-top: 0">Highest rating to show</h3>
                                     <div class="opts" data-pick="MaxAge"></div>
-                                    <label class="row">
-                                        <span>
-                                            <b>Children's hours</b>
-                                            <small>
-                                                Uses a stricter limit while children are around. Times follow the
-                                                server's clock.
-                                            </small>
-                                        </span>
-                                        <input type="checkbox" class="switch" data-key="KidsHours" />
-                                    </label>
-                                    <div class="fields" data-needs="KidsHours">
-                                        <label class="field">
-                                            <span>From</span>
-                                            <input type="time" data-key="KidsStart" required />
+                                    <div class="group">
+                                        <label class="row">
+                                            <span>
+                                                <b>Children's hours</b>
+                                                <small>
+                                                    Uses a stricter limit while children are around. Times follow the
+                                                    server's clock.
+                                                </small>
+                                            </span>
+                                            <input type="checkbox" class="switch" data-key="KidsHours" />
                                         </label>
-                                        <label class="field">
-                                            <span>Until</span>
-                                            <input type="time" data-key="KidsEnd" required />
-                                        </label>
-                                        <label class="field">
-                                            <span>Highest rating</span>
-                                            <select data-key="KidsMaxAge"></select>
-                                        </label>
+                                        <div class="fold" data-needs="KidsHours">
+                                            <div>
+                                                <div class="fields">
+                                                    <label class="field">
+                                                        <span>From</span>
+                                                        <input type="time" data-key="KidsStart" required />
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>Until</span>
+                                                        <input type="time" data-key="KidsEnd" required />
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>Highest rating</span>
+                                                        <select data-key="KidsMaxAge"></select>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                     <h3>Libraries</h3>
                                     <div class="chips" data-chips="HiddenLibraries"></div>
@@ -1151,40 +1202,47 @@
                                 <!-- Timing -->
                                 <section class="card" id="ssafTiming">
                                     <h2>Timing</h2>
-                                    <label class="row">
-                                        <span>
-                                            <b>Turn on in every browser</b>
-                                            <small>
-                                                Applies to everyone who signs in. When this is off, each browser uses
-                                                its own choice under Settings, Display.
-                                            </small>
-                                        </span>
-                                        <input type="checkbox" class="switch" data-key="ManageBrowsers" />
-                                    </label>
-                                    <div class="fields" data-needs="ManageBrowsers">
-                                        <label class="field">
-                                            <span>Start after (minutes)</span>
-                                            <input
-                                                type="number"
-                                                data-key="StartAfterSeconds"
-                                                data-per="60"
-                                                min="0.5"
-                                                max="1440"
-                                                step="0.5"
-                                                required
-                                            />
+                                    <div class="group">
+                                        <label class="row">
+                                            <span>
+                                                <b>Turn on in every browser</b>
+                                                <small>
+                                                    Applies to everyone who signs in. It never comes on while a phone or
+                                                    tablet is held upright. When this is off, each browser uses its own
+                                                    choice under Settings, Display.
+                                                </small>
+                                            </span>
+                                            <input type="checkbox" class="switch" data-key="ManageBrowsers" />
                                         </label>
-                                        <label class="field">
-                                            <span>Show each picture for (seconds)</span>
-                                            <input
-                                                type="number"
-                                                data-key="PictureSeconds"
-                                                min="1"
-                                                max="3600"
-                                                step="1"
-                                                required
-                                            />
-                                        </label>
+                                        <div class="fold" data-needs="ManageBrowsers">
+                                            <div>
+                                                <div class="fields">
+                                                    <label class="field">
+                                                        <span>Start after (minutes)</span>
+                                                        <input
+                                                            type="number"
+                                                            data-key="StartAfterSeconds"
+                                                            data-per="60"
+                                                            min="0.5"
+                                                            max="1440"
+                                                            step="0.5"
+                                                            required
+                                                        />
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>Show each picture for (seconds)</span>
+                                                        <input
+                                                            type="number"
+                                                            data-key="PictureSeconds"
+                                                            min="1"
+                                                            max="3600"
+                                                            step="1"
+                                                            required
+                                                        />
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </section>
 
@@ -1198,63 +1256,93 @@
                                 <!-- Title and clock -->
                                 <section class="card">
                                     <h2>On the picture</h2>
-                                    <label class="row">
-                                        <span>
-                                            <b>Title</b>
-                                            <small>The movie or series, its year and rating.</small>
-                                        </span>
-                                        <input type="checkbox" class="switch" data-key="ShowTitle" />
-                                    </label>
-                                    <div class="fields" data-needs="ShowTitle">
-                                        <label class="field">
-                                            <span>Title style</span>
-                                            <select data-key="TitleStyle">
-                                                <option value="Logo">Movie's own logo</option>
-                                                <option value="Text">Plain text</option>
-                                            </select>
-                                        </label>
-                                        <label class="field">
-                                            <span>Title comes in</span>
-                                            <select
-                                                data-key="TitleEntrance"
-                                                title="A second after the picture. It leaves the same way, a second before the picture goes."
-                                            >
-                                                <option value="Left">From the left</option>
-                                                <option value="Bottom">From the bottom</option>
-                                                <option value="Fade">Fades in</option>
-                                                <option value="None">At once</option>
-                                            </select>
-                                        </label>
-                                        <label class="field">
+                                    <div class="group">
+                                        <label class="row">
                                             <span>
-                                                Title size
-                                                <output data-out="TitleSize"></output>
+                                                <b>Title</b>
+                                                <small>The movie or series, its year and rating.</small>
                                             </span>
-                                            <input type="range" min="50" max="150" step="10" data-key="TitleSize" />
+                                            <input type="checkbox" class="switch" data-key="ShowTitle" />
                                         </label>
+                                        <div class="fold" data-needs="ShowTitle">
+                                            <div>
+                                                <div class="fields">
+                                                    <label class="field">
+                                                        <span>Title style</span>
+                                                        <select data-key="TitleStyle">
+                                                            <option value="Logo">Movie's own logo</option>
+                                                            <option value="Text">Plain text</option>
+                                                        </select>
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>Title comes in</span>
+                                                        <select
+                                                            data-key="TitleEntrance"
+                                                            title="A second after the picture. It leaves the same way, a second before the picture goes."
+                                                        >
+                                                            <option value="Left">From the left</option>
+                                                            <option value="Bottom">From the bottom</option>
+                                                            <option value="Fade">Fades in</option>
+                                                            <option value="None">At once</option>
+                                                        </select>
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>
+                                                            Title size
+                                                            <output data-out="TitleSize"></output>
+                                                        </span>
+                                                        <input
+                                                            type="range"
+                                                            min="50"
+                                                            max="150"
+                                                            step="10"
+                                                            data-key="TitleSize"
+                                                        />
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <label class="row">
-                                        <span>
-                                            <b>Clock</b>
-                                            <small>The time, on the opposite side from the title.</small>
-                                        </span>
-                                        <input type="checkbox" class="switch" data-key="ShowClock" />
-                                    </label>
-                                    <div class="fields" data-needs="ShowClock">
-                                        <label class="field">
+                                    <div class="group">
+                                        <label class="row">
                                             <span>
-                                                Clock thickness
-                                                <output data-out="ClockWeight"></output>
+                                                <b>Clock</b>
+                                                <small>The time, on the opposite side from the title.</small>
                                             </span>
-                                            <input type="range" min="1" max="5" step="1" data-key="ClockWeight" />
+                                            <input type="checkbox" class="switch" data-key="ShowClock" />
                                         </label>
-                                        <label class="field">
-                                            <span>
-                                                Clock size
-                                                <output data-out="ClockSize"></output>
-                                            </span>
-                                            <input type="range" min="50" max="200" step="10" data-key="ClockSize" />
-                                        </label>
+                                        <div class="fold" data-needs="ShowClock">
+                                            <div>
+                                                <div class="fields">
+                                                    <label class="field">
+                                                        <span>
+                                                            Clock thickness
+                                                            <output data-out="ClockWeight"></output>
+                                                        </span>
+                                                        <input
+                                                            type="range"
+                                                            min="1"
+                                                            max="5"
+                                                            step="1"
+                                                            data-key="ClockWeight"
+                                                        />
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>
+                                                            Clock size
+                                                            <output data-out="ClockSize"></output>
+                                                        </span>
+                                                        <input
+                                                            type="range"
+                                                            min="50"
+                                                            max="200"
+                                                            step="10"
+                                                            data-key="ClockSize"
+                                                        />
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                     <label class="row">
                                         <span>
@@ -1281,48 +1369,66 @@
                                         </span>
                                         <input type="range" min="5" max="100" step="5" data-key="Brightness" />
                                     </label>
-                                    <label class="row" id="ssafNight">
-                                        <span>
-                                            <b>Dim at night</b>
-                                            <small>Lowers the brightness between two times.</small>
-                                        </span>
-                                        <input type="checkbox" class="switch" data-key="DimAtNight" />
-                                    </label>
-                                    <div class="fields" data-needs="DimAtNight">
-                                        <label class="field">
-                                            <span>From</span>
-                                            <input type="time" data-key="NightStart" required />
-                                        </label>
-                                        <label class="field">
-                                            <span>Until</span>
-                                            <input type="time" data-key="NightEnd" required />
-                                        </label>
-                                        <label class="field">
+                                    <div class="group">
+                                        <label class="row" id="ssafNight">
                                             <span>
-                                                Night brightness
-                                                <output data-out="NightBrightness"></output>
+                                                <b>Dim at night</b>
+                                                <small>Lowers the brightness between two times.</small>
                                             </span>
-                                            <input type="range" min="5" max="100" step="5" data-key="NightBrightness" />
+                                            <input type="checkbox" class="switch" data-key="DimAtNight" />
                                         </label>
+                                        <div class="fold" data-needs="DimAtNight">
+                                            <div>
+                                                <div class="fields">
+                                                    <label class="field">
+                                                        <span>From</span>
+                                                        <input type="time" data-key="NightStart" required />
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>Until</span>
+                                                        <input type="time" data-key="NightEnd" required />
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>
+                                                            Night brightness
+                                                            <output data-out="NightBrightness"></output>
+                                                        </span>
+                                                        <input
+                                                            type="range"
+                                                            min="5"
+                                                            max="100"
+                                                            step="5"
+                                                            data-key="NightBrightness"
+                                                        />
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <label class="row" id="ssafBlackRow">
-                                        <span>
-                                            <b>Black screen late at night</b>
-                                            <small>
-                                                Shows plain black instead of pictures. The TV itself stays on.
-                                            </small>
-                                        </span>
-                                        <input type="checkbox" class="switch" data-key="BlackScreen" />
-                                    </label>
-                                    <div class="fields" data-needs="BlackScreen">
-                                        <label class="field">
-                                            <span>From</span>
-                                            <input type="time" data-key="BlackStart" required />
+                                    <div class="group">
+                                        <label class="row" id="ssafBlackRow">
+                                            <span>
+                                                <b>Black screen late at night</b>
+                                                <small>
+                                                    Shows plain black instead of pictures. The TV itself stays on.
+                                                </small>
+                                            </span>
+                                            <input type="checkbox" class="switch" data-key="BlackScreen" />
                                         </label>
-                                        <label class="field">
-                                            <span>Until</span>
-                                            <input type="time" data-key="BlackEnd" required />
-                                        </label>
+                                        <div class="fold" data-needs="BlackScreen">
+                                            <div>
+                                                <div class="fields">
+                                                    <label class="field">
+                                                        <span>From</span>
+                                                        <input type="time" data-key="BlackStart" required />
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>Until</span>
+                                                        <input type="time" data-key="BlackEnd" required />
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </section>
 
@@ -1424,7 +1530,7 @@
             <script type="text/javascript">
                 (function () {
                     const pluginId = '3b1c8f52-6d0e-4a57-9c41-7e2a5d90b6f3';
-                    
+
                     // The choices for the highest rating: age, name and examples.
                     const ratings = [
                         [0, 'Everyone', 'G, U, TV-G'],
@@ -1435,7 +1541,7 @@
                         [18, 'R18', '18, NC-17'],
                         [-1, 'No limit', 'And unrated']
                     ];
-                    
+
                     // The transitions: value, name and what it does.
                     const effects = [
                         ['Slide', 'Slide', 'Moves left'],
@@ -1477,7 +1583,7 @@
                             : null;
                     const screen = painter && painter.makeScreen(get('Tv'));
                     const stage = get('Tv').querySelector('.ssaf-stage');
-                    
+
                     let pool = []; // the titles the preview may show
                     let onShow = null; // the title whose picture is in the preview now
                     let poolKey = null; // the choices that list belongs to
@@ -1890,11 +1996,9 @@
 
                     /**
                      * Shows one recently shown picture at a time, newest first. Not needed while pictures can be
-                     * blocked during the
-                     * screensaver itself.
+                     * blocked during the screensaver itself.
                      */
                     function drawRecent() {
-                        get('RecentCard').hidden = s.ArrowKeys;
                         if (s.ArrowKeys) return;
                         get('NoRecent').hidden = recent.length > 0;
                         get('RecentPart').hidden = !recent.length;
@@ -2048,14 +2152,16 @@
                             else if (input !== document.activeElement || input.type === 'range')
                                 input.value = input.dataset.per ? value / input.dataset.per : value;
                         });
-                        // Greys out settings that have no effect, keeping their values.
-                        all('[data-needs]').forEach(function (area) {
-                            const on = s[area.dataset.needs];
-                            area.classList.toggle('off', !on);
-                            area.querySelectorAll('input, select').forEach(input => {
-                                input.disabled = !on;
+                        // Folds up settings that have no effect, keeping their values.
+                        all('.fold').forEach(function (fold) {
+                            const open = fold.dataset.unless ? !s[fold.dataset.unless] : s[fold.dataset.needs];
+                            fold.classList.toggle('open', open);
+                            fold.querySelectorAll('input, select').forEach(input => {
+                                input.disabled = !open;
                             });
                         });
+                        if (!form.classList.contains('drawn'))
+                            requestAnimationFrame(() => requestAnimationFrame(() => form.classList.add('drawn')));
                         all('[data-out]').forEach(function (out) {
                             const value = s[out.dataset.out];
                             out.textContent = out.dataset.out === 'ClockWeight' ? thicknesses[value - 1] : value + '%';

@@ -1,14 +1,14 @@
 {
   "category": "General",
-  "changelog": "Smoother on televisions: pictures are loaded ahead of time, and dimming and the menu are much lighter to draw.",
+  "changelog": "Settings page: each switch and the settings that depend on it share one box, which folds away while the switch is off. The screensaver never comes on while a phone or tablet is held upright.",
   "description": "Choose the artwork, timing and look of the Backdrop Screensaver for every browser, without changing the rest of the library.",
   "guid": "3b1c8f52-6d0e-4a57-9c41-7e2a5d90b6f3",
   "name": "Super Screensaver",
   "overview": "Artwork, timing and look of the screensaver",
   "owner": "Doorilet",
   "targetAbi": "10.11.0.0",
-  "timestamp": "2026-12-30T00:50:20Z",
-  "version": "2.1.4.0",
+  "timestamp": "2026-12-30T10:32:24Z",
+  "version": "2.1.5.0",
   "status": "Active",
   "autoUpdate": false,
   "assemblies": [

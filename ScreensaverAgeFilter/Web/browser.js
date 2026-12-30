@@ -19,9 +19,13 @@
 
     // Answers Jellyfin's questions about the three settings, and passes every other one on.
     Storage.prototype.getItem = function (key) {
-        const match = values && this === window.localStorage && setting.exec(key);
-        if (!match) return readStored.call(this, key);
-        return match[1] === 'screensaverTime' && keyUsedRecently() ? '86400' : values[match[1]];
+        const match = this === window.localStorage && setting.exec(key);
+        // Jellyfin's own display settings page must still show the real idle time.
+        if (match && match[1] === 'screensaverTime' && !location.hash.includes('mypreferencesdisplay')) {
+            if (isUpright()) return '99999999'; // years, so it never starts
+            if (values && keyUsedRecently()) return '86400';
+        }
+        return match && values ? values[match[1]] : readStored.call(this, key);
     };
 
     // ---- Keys
@@ -62,9 +66,33 @@
 
     /** Tells whether a key was pressed within the usual idle time. */
     function keyUsedRecently() {
-        // Jellyfin's own display settings page must still show the real value.
-        const onSettingsPage = location.hash.includes('mypreferencesdisplay');
-        return Date.now() - lastKey < display.StartAfterSeconds * 1000 && !onSettingsPage;
+        return Date.now() - lastKey < display.StartAfterSeconds * 1000;
+    }
+
+    // ---- Upright screens
+
+    /**
+     * Tells whether the device is held upright, as phones mostly are. The screensaver never runs then.
+     * It looks at the screen itself, so a tall browser window on a wide monitor does not count.
+     */
+    function isUpright() {
+        const device = window.screen;
+        if (!device.orientation || !device.orientation.type)
+            return window.matchMedia('(orientation: portrait)').matches;
+        // Checks the size too, in case a television reports the wrong way round.
+        return device.orientation.type.indexOf('portrait') === 0 && device.width <= device.height;
+    }
+
+    let wasUpright = isUpright();
+
+    /** Notices when the device is turned: upright closes the screensaver, sideways starts the usual wait afresh. */
+    function followTurning() {
+        const upright = isUpright();
+        if (upright === wasUpright) return;
+        wasUpright = upright;
+        lastKey = Date.now();
+        if (upright && document.body.classList.contains('screensaver-noScroll'))
+            window.dispatchEvent(new MouseEvent('click')); // Jellyfin closes the screensaver itself
     }
 
     // ---- Styles and words
@@ -904,6 +932,7 @@
 
     /** Runs five times a second: notices when a screensaver starts, changes its picture or ends, and draws to match. */
     function followSlideshow() {
+        followTurning();
         const running = document.body.classList.contains('screensaver-noScroll');
         const dialog = running ? document.querySelector('.slideshowDialog') : null;
         releaseLink(dialog);
@@ -1166,15 +1195,15 @@
         navigator.userAgent
     );
 
-    // Phones have no arrow keys.
-    const phone =
+    // Phones and tablets have no arrow keys.
+    const handheld =
         window.matchMedia('(pointer: coarse)').matches && /Mobi|iPhone|iPad|Android(?!.*TV)/.test(navigator.userAgent);
 
     /** On the first picture of each run, tells for a moment which keys open the menu. */
     function hint(here, arrival) {
         if (here.hinted) return;
         here.hinted = true;
-        if (phone || !display.ArrowKeys) return;
+        if (handheld || !display.ArrowKeys) return;
         setTimeout(() => {
             if (screen !== here || here.keyUsed || Number(here.black.style.opacity)) return;
             const box = document.createElement('div');
