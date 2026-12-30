@@ -1817,6 +1817,26 @@
         }, 500);
     }
 
+    /** How the dancer spins: milliseconds for each of its four pictures, pictures in a row, and the rest facing us. */
+    const spin = { each: 120, count: 12, rest: 1200 };
+
+    /** Shows the dancer spinning: its front, side, back and other side take turns, three times around. */
+    function turnAround(canvas, picture) {
+        const [wide, high] = [324, 437];
+        canvas.width = wide;
+        canvas.height = high;
+        const pen = canvas.getContext('2d');
+        let step = 0;
+        const next = () => {
+            pen.clearRect(0, 0, wide, high);
+            pen.drawImage(picture, (step % 4) * wide, 0, wide, high, 0, 0, wide, high);
+            const facing = step === spin.count;
+            step = facing ? 1 : step + 1;
+            setTimeout(() => canvas.isConnected && next(), facing ? spin.rest : spin.each);
+        };
+        next();
+    }
+
     /**
      * Lets a visitor float in from below, hover for a few seconds and float out again. Loose things come after, each
      * with a drift of its own. Everything is in em, which is a hundredth of the screen's width here. Gives how long
@@ -1944,7 +1964,7 @@
         ]);
         const breath = layer(body);
         // How far it rocks to and fro, and how long that takes.
-        const [rock, pace] = { music: [2.5, 1.5], dance: [7, 1.1], calm: [0, 4], saucer: [2, 2.4] }[mood] || [
+        const [rock, pace] = { music: [2.5, 1.5], dance: [3, 1.35], calm: [0, 4], saucer: [2, 2.4] }[mood] || [
             3,
             between(3.6, 5)
         ];
@@ -1969,7 +1989,15 @@
             draw(hanging, part);
             sway(hanging, 'rotate(-5deg)', 'rotate(6deg)', between(2.2, 3.4));
         });
-        draw(breath, parts[0]);
+        const figure = draw(breath, parts[0]);
+        if (mood === 'dance' && pictures.alienturn) {
+            // The dancer spins on its toes. These pictures have more room around them.
+            figure.style.left = -107 * scale + 'em';
+            figure.style.top = -135.6 * scale + 'em';
+            figure.style.width = 202 * scale + 'em';
+            figure.style.height = 272.5 * scale + 'em';
+            turnAround(figure, pictures.alienturn);
+        }
         if (flies)
             // Its three engines flicker, each in its own time.
             [-78, 0, 78].forEach(x =>
@@ -1994,6 +2022,23 @@
             if (kind === 'squish') {
                 // The little friend in its arms stretches with joy. It only grows, so that no gap shows below it.
                 sway(draw(breath, part), 'scale(1)', 'scale(1.02, 1.07)', 0.7);
+                return;
+            }
+            if (kind === 'glint' && mood === 'dance') {
+                // The lines of movement only show while it spins.
+                const turns = spin.each * spin.count,
+                    round = turns + spin.rest;
+                repeat(
+                    draw(breath, part),
+                    [
+                        { opacity: 0 },
+                        { opacity: 1, offset: 200 / round },
+                        { opacity: 1, offset: turns / round },
+                        { opacity: 0, offset: (turns + 200) / round },
+                        { opacity: 0 }
+                    ],
+                    round / 1000
+                );
                 return;
             }
             if (kind === 'glint') {
@@ -2127,7 +2172,9 @@
             setTimeout(visit, lasts + (quick ? 8000 : (3 + Math.random() * 4) * 60000));
         };
         const load = () => {
-            const missing = Object.keys(cast).filter(who => !pictures[who]);
+            const missing = Object.keys(cast)
+                .concat('alienturn')
+                .filter(who => !pictures[who]);
             if (!missing.length) return visit();
             let left = missing.length;
             missing.forEach(who => {
@@ -2136,7 +2183,10 @@
                     pictures[who] = picture;
                     if (!--left) visit();
                 };
-                picture.src = String(new URL('Visitor?name=' + who, source));
+                // Without these pictures the dancer only sways.
+                if (who === 'alienturn') picture.onerror = () => --left || visit();
+                // The number makes browsers fetch a changed picture again: raise it with every change.
+                picture.src = String(new URL('Visitor?v=2&name=' + who, source));
             });
         };
         setTimeout(load, quick ? 2500 : 40000 + Math.random() * 50000);

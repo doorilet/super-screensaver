@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/doorilet/super-screensaver/main/pictures/picture.jpg",
     "versions": [
       {
+        "version": "2.3.1.0",
+        "changelog": "The dancing alien now spins on its toes.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/doorilet/super-screensaver/releases/download/v2.3.1/super-screensaver-2.3.1.zip",
+        "checksum": "f9f5012493ea0edd2c55bef13be292d2",
+        "timestamp": "2026-12-30T19:04:50Z"
+      },
+      {
         "version": "2.3.0.0",
         "changelog": "A little astronaut and a little alien now visit the Stars background from time to time. The mouse pointer is always hidden while the screensaver runs. A random clock face or background now has a time of its own: beside each Random switch you choose after how many minutes it changes. With 0 it changes only when the screensaver starts.",
         "targetAbi": "10.11.0.0",

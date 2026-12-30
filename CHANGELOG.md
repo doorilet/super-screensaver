@@ -1,5 +1,8 @@
 # Changes
 
+## 2.3.1
+The dancing alien now spins: you see its front, sides and back. The lines around it are cut out more cleanly.
+
 ## 2.3.0
 On the Stars background a little astronaut and a little alien now come by in turns, each in nine moods. They float in, hover for a few seconds beside the clock and leave again. Their balloons, biscuits, tools and other things drift by themselves, the alien sometimes arrives in its flying saucer, and once in a while the two meet.
 
