@@ -1,0 +1,2289 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Super Screensaver</title>
+    </head>
+    <body>
+        <div id="ScreensaverAgeFilterPage" data-role="page" class="page type-interior pluginConfigurationPage">
+            <style>
+
+                /* The colours. */
+                #ScreensaverAgeFilterPage {
+                    --card: #14181f;
+                    --sunk: #0e1117;
+                    --raise: #1d232d;
+                    --line: #242b37;
+                    --line2: #364050;
+                    --text: #e9ecf3;
+                    --dim: #98a1b3;
+                    --accent: #00a4dc;
+                    --accent-soft: rgba(0, 164, 220, 0.14);
+                    --ring: rgba(0, 164, 220, 0.4);
+                    --ok: #3ddc84;
+                }
+                /* Jellyfin hides this box's overflow, which would stop the preview and the save bar from staying in view. */
+                #ScreensaverAgeFilterPage > [data-role='content'] {
+                    overflow: visible;
+                }
+
+                /* The page as a whole. */
+                #ssaf {
+                    max-width: 1240px;
+                    margin: 0 auto;
+                    padding: 8px 0 96px;
+                    font-size: 15px;
+                    line-height: 1.5;
+                    container-type: inline-size;
+                }
+                #ssaf * {
+                    box-sizing: border-box;
+                }
+                #ssaf h1,
+                #ssaf h2,
+                #ssaf .value {
+                    font-family: Bahnschrift, 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
+                }
+                #ssaf :focus-visible {
+                    outline: 2px solid var(--accent);
+                    outline-offset: 2px;
+                }
+                #ssaf svg {
+                    width: 18px;
+                    height: 18px;
+                    fill: none;
+                    stroke: currentColor;
+                    stroke-width: 1.8;
+                    stroke-linecap: round;
+                    stroke-linejoin: round;
+                    flex: none;
+                }
+
+                /* The heading, with the line that tells when it last ran. */
+                #ssaf .head {
+                    margin: 0 0 20px;
+                }
+                #ssaf h1 {
+                    margin: 0;
+                    font-size: 26px;
+                    font-weight: 600;
+                }
+                #ssaf .status {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    margin: 4px 0 0;
+                    opacity: 0.8;
+                    font-size: 14px;
+                }
+                #ssaf .status::before {
+                    content: '';
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    background: #7d8596;
+                }
+                #ssaf .status.ran::before {
+                    background: var(--ok);
+                }
+
+                /* The cards at the top. */
+                #ssaf .tiles {
+                    display: grid;
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    gap: 16px;
+                    margin-bottom: 16px;
+                }
+                #ssaf .card,
+                #ssaf .tile {
+                    background: var(--card);
+                    color: var(--text);
+                    border: 1px solid var(--line);
+                    border-radius: 16px;
+                }
+                #ssaf .tile {
+                    position: relative;
+                    padding: 16px 18px;
+                    overflow: hidden;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: flex-start;
+                    justify-content: flex-start;
+                    width: 100%;
+                    font: inherit;
+                    text-align: left;
+                    cursor: pointer;
+                    transition:
+                        border-color 0.2s,
+                        background 0.2s;
+                }
+                #ssaf .tile:hover {
+                    border-color: var(--accent);
+                    background: var(--raise);
+                }
+                #ssaf .tile :is(.value, .note) {
+                    display: block;
+                }
+                #ssaf [id] {
+                    scroll-margin: 72px 0 90px;
+                }
+                #ssaf .tile::after {
+                    content: '';
+                    position: absolute;
+                    inset: 0 0 auto;
+                    height: 2px;
+                    background: linear-gradient(90deg, var(--accent), transparent 70%);
+                }
+                #ssaf .label {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    color: var(--dim);
+                    font-size: 13px;
+                    font-weight: 600;
+                }
+                #ssaf .icon {
+                    display: grid;
+                    place-items: center;
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 8px;
+                    background: var(--accent-soft);
+                    color: var(--accent);
+                }
+                #ssaf .value {
+                    margin: 10px 0 2px;
+                    font-size: 26px;
+                    line-height: 1.15;
+                    font-variant-numeric: tabular-nums;
+                }
+                #ssaf .note {
+                    margin: 0;
+                    color: var(--dim);
+                    font-size: 13.5px;
+                }
+
+                #ssaf .card {
+                    padding: 20px;
+                    margin-bottom: 16px;
+                }
+                #ssaf h2 {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    margin: 0 0 4px;
+                    font-size: 18px;
+                    font-weight: 600;
+                }
+                #ssaf h2 + .note {
+                    margin-bottom: 16px;
+                }
+
+                /* A switch with its explanation. */
+                #ssaf .row {
+                    display: flex;
+                    align-items: center;
+                    gap: 16px;
+                    margin-top: 12px;
+                    padding: 14px 16px;
+                    background: var(--sunk);
+                    border: 1px solid var(--line);
+                    border-radius: 12px;
+                    cursor: pointer;
+                }
+                #ssaf .row > span {
+                    flex: 1;
+                    min-width: 0;
+                }
+                #ssaf .row b {
+                    display: block;
+                    font-weight: 600;
+                }
+                #ssaf .row small {
+                    display: block;
+                    color: var(--dim);
+                    font-size: 13.5px;
+                }
+                #ssaf .switch {
+                    appearance: none;
+                    -webkit-appearance: none;
+                    position: relative;
+                    flex: none;
+                    width: 44px;
+                    height: 24px;
+                    margin: 0;
+                    border-radius: 99px;
+                    background: var(--raise);
+                    border: 1px solid var(--line2);
+                    cursor: pointer;
+                    transition: background 0.2s;
+                }
+                #ssaf .switch::before {
+                    content: '';
+                    position: absolute;
+                    top: 3px;
+                    left: 3px;
+                    width: 16px;
+                    height: 16px;
+                    border-radius: 50%;
+                    background: var(--dim);
+                    transition:
+                        transform 0.2s,
+                        background 0.2s;
+                }
+                #ssaf .switch:checked {
+                    background: var(--accent);
+                    border-color: var(--accent);
+                }
+                #ssaf .switch:checked::before {
+                    transform: translateX(20px);
+                    background: #fff;
+                }
+
+                /* Boxes, drop-downs and sliders. */
+                #ssaf .fields {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                    gap: 16px;
+                    margin-top: 16px;
+                }
+                #ssaf .field {
+                    display: block;
+                    font-weight: 600;
+                    min-width: 0;
+                }
+                #ssaf .field > span {
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 8px;
+                    margin-bottom: 6px;
+                }
+                #ssaf .field output {
+                    color: var(--accent);
+                    font-variant-numeric: tabular-nums;
+                }
+                #ssaf .field :is(input:not([type='range']), select) {
+                    display: block;
+                    width: 100%;
+                    padding: 10px 12px;
+                    font: inherit;
+                    font-weight: 400;
+                    color: var(--text);
+                    color-scheme: dark;
+                    background: var(--sunk);
+                    border: 1px solid var(--line2);
+                    border-radius: 9px;
+                }
+                #ssaf .field :is(input:not([type='range']), select):focus {
+                    outline: 0;
+                    border-color: var(--accent);
+                    box-shadow: 0 0 0 3px var(--ring);
+                }
+                #ssaf .fields .field select {
+                    appearance: none;
+                    -webkit-appearance: none;
+                    padding-right: 44px;
+                    background: var(--sunk)
+                        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398a1b3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+                        no-repeat right 14px center / 18px;
+                    cursor: pointer;
+                    transition:
+                        border-color 0.2s,
+                        background-color 0.2s;
+                }
+                #ssaf .fields .field select:hover:enabled {
+                    border-color: var(--accent);
+                    background-color: var(--raise);
+                }
+                /* Newer browsers let the opened list be styled too; the others open their own. */
+                @supports (appearance: base-select) {
+                    #ssaf .fields .field select,
+                    #ssaf .field select::picker(select) {
+                        appearance: base-select;
+                    }
+                    #ssaf .fields .field select {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 12px;
+                        padding-right: 14px;
+                        background-image: none;
+                    }
+                    #ssaf .field select::picker-icon {
+                        content: '';
+                        flex: none;
+                        width: 18px;
+                        height: 18px;
+                        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398a1b3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+                            center / contain no-repeat;
+                        transition: rotate 0.2s;
+                    }
+                    #ssaf .field select:open::picker-icon {
+                        rotate: 180deg;
+                    }
+                    #ssaf .field select::picker(select) {
+                        margin-top: 6px;
+                        padding: 6px;
+                        color: var(--text);
+                        background: var(--card);
+                        border: 1px solid var(--line2);
+                        border-radius: 12px;
+                        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+                    }
+                    #ssaf .field select option {
+                        display: flex;
+                        align-items: center;
+                        min-height: 0;
+                        padding: 10px 12px;
+                        font-weight: 400;
+                        border-radius: 8px;
+                        background: none;
+                        cursor: pointer;
+                    }
+                    #ssaf .field select option:is(:hover, :focus) {
+                        background: var(--raise);
+                        outline: 0;
+                    }
+                    #ssaf .field select option:checked {
+                        background: var(--accent-soft);
+                        font-weight: 600;
+                    }
+                    #ssaf .field select option::checkmark {
+                        order: 1;
+                        margin-left: auto;
+                        color: var(--accent);
+                    }
+                }
+                #ssaf .field input[type='range'] {
+                    display: block;
+                    width: 100%;
+                    height: 24px;
+                    margin: 0;
+                    accent-color: var(--accent);
+                    cursor: pointer;
+                }
+                #ssaf .off {
+                    opacity: 0.45;
+                }
+
+                /* The bar with Save and Discard, which stays in view. */
+                #ssaf .save {
+                    position: sticky;
+                    bottom: 16px;
+                    z-index: 2;
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    padding: 12px 12px 12px 18px;
+                    background: var(--raise);
+                    color: var(--text);
+                    border: 1px solid var(--line2);
+                    border-radius: 14px;
+                    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+                }
+                #ssaf .save[hidden] {
+                    display: none;
+                }
+                #ssaf .save span {
+                    flex: 1;
+                    font-weight: 600;
+                }
+                #ssaf .save button {
+                    padding: 9px 18px;
+                    font: inherit;
+                    font-weight: 600;
+                    border-radius: 9px;
+                    border: 1px solid var(--line2);
+                    background: transparent;
+                    color: var(--text);
+                    cursor: pointer;
+                }
+                #ssaf .save button[type='submit'] {
+                    background: var(--accent);
+                    border-color: var(--accent);
+                    color: #00131a;
+                }
+                #ssaf .save button:hover {
+                    filter: brightness(1.12);
+                }
+
+                /* The line at the bottom. */
+                #ssaf .maker {
+                    margin: 8px 0 0;
+                    text-align: center;
+                    font-size: 13.5px;
+                    opacity: 0.8;
+                }
+                #ssaf .maker a {
+                    color: var(--accent);
+                    font-weight: 600;
+                    text-decoration: none;
+                }
+                #ssaf .maker a:hover {
+                    text-decoration: underline;
+                }
+
+                /* The two columns: settings, and the preview, which stays in view. */
+                #ssaf .cols {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+                    gap: 16px;
+                    align-items: start;
+                }
+                #ssaf .look {
+                    position: sticky;
+                    top: 64px;
+                    max-height: calc(100vh - 80px);
+                    overflow-y: auto;
+                }
+                #ssaf h3 {
+                    margin: 20px 0 8px;
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+                #ssaf h3 + .note {
+                    margin: -4px 0 10px;
+                }
+                #ssaf .blockedhead {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 8px 16px;
+                    margin: 20px 0 8px;
+                }
+                #ssaf .blockedhead h3 {
+                    margin: 0;
+                }
+                #ssaf .blockedhead + .note {
+                    margin-bottom: 10px;
+                }
+
+                /* A choice between two. */
+                #ssaf .seg {
+                    display: inline-flex;
+                    padding: 3px;
+                    border-radius: 10px;
+                    background: var(--sunk);
+                    border: 1px solid var(--line2);
+                }
+                #ssaf .seg button {
+                    padding: 5px 14px;
+                    font: inherit;
+                    font-size: 14px;
+                    font-weight: 600;
+                    white-space: nowrap;
+                    color: var(--dim);
+                    background: none;
+                    border: 0;
+                    border-radius: 7px;
+                    cursor: pointer;
+                }
+                #ssaf .seg button:hover {
+                    color: var(--text);
+                }
+                #ssaf .seg button[aria-pressed='true'] {
+                    background: var(--accent);
+                    color: #00131a;
+                }
+
+                /* A choice between several, such as the ratings. */
+                #ssaf .opts {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+                    gap: 8px;
+                }
+                #ssaf .opts button {
+                    padding: 9px 6px;
+                    font: inherit;
+                    color: inherit;
+                    line-height: 1.35;
+                    border: 1px solid var(--line2);
+                    border-radius: 10px;
+                    background: var(--sunk);
+                    cursor: pointer;
+                }
+                #ssaf .opts b {
+                    display: block;
+                    font-weight: 600;
+                }
+                #ssaf .opts small {
+                    color: var(--dim);
+                    font-size: 12.5px;
+                }
+                #ssaf .opts button:hover,
+                #ssaf .chips button:hover {
+                    border-color: var(--dim);
+                }
+                #ssaf .opts button[aria-pressed='true'] {
+                    border-color: var(--accent);
+                    background: var(--accent-soft);
+                    box-shadow: inset 0 0 0 1px var(--accent);
+                }
+
+                /* Libraries and genres, crossed out when left out. */
+                #ssaf .chips {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                }
+                #ssaf .chips button {
+                    padding: 5px 12px;
+                    font: inherit;
+                    font-size: 14px;
+                    color: inherit;
+                    border: 1px solid var(--accent);
+                    border-radius: 99px;
+                    background: var(--accent-soft);
+                    cursor: pointer;
+                }
+                #ssaf .chips button[aria-pressed='false'] {
+                    border-color: var(--line2);
+                    background: var(--sunk);
+                    color: var(--dim);
+                    text-decoration: line-through;
+                }
+                #ssaf select option {
+                    background: var(--card);
+                }
+
+                /* Blocked pictures and hidden titles. */
+                #ssaf .list {
+                    list-style: none;
+                    margin: 0 0 10px;
+                    padding: 0;
+                    display: grid;
+                    grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+                    gap: 8px;
+                    max-height: 390px;
+                    overflow-y: auto;
+                }
+                #ssaf .total {
+                    margin-left: 4px;
+                    font-weight: 400;
+                    color: var(--dim);
+                }
+                #ssaf .list:empty {
+                    display: none;
+                }
+                #ssaf .list li {
+                    display: grid;
+                    grid-template-columns: auto 1fr auto;
+                    align-items: center;
+                    gap: 6px 12px;
+                    min-width: 0;
+                    padding: 8px 10px 10px;
+                    background: var(--sunk);
+                    border: 1px solid var(--line);
+                    border-radius: 10px;
+                }
+                #ssaf .list img {
+                    display: block;
+                    width: 72px;
+                    aspect-ratio: 16 / 9;
+                    object-fit: cover;
+                    border-radius: 6px;
+                    background: var(--raise);
+                }
+                #ssaf .list b {
+                    grid-column: 1 / -1;
+                    font-weight: 600;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+                #ssaf .list small {
+                    color: var(--dim);
+                    line-height: 1.3;
+                }
+                #ssaf .plain {
+                    padding: 6px 13px;
+                    font: inherit;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: inherit;
+                    background: transparent;
+                    border: 1px solid var(--line2);
+                    border-radius: 9px;
+                    cursor: pointer;
+                }
+                #ssaf .plain:hover {
+                    background: var(--raise);
+                }
+                #ssaf .plain:disabled {
+                    opacity: 0.5;
+                    cursor: default;
+                }
+
+                /* Recently shown pictures. */
+                #ssaf .recent {
+                    max-width: 640px;
+                    padding: 10px;
+                    background: var(--sunk);
+                    border: 1px solid var(--line);
+                    border-radius: 12px;
+                }
+                #ssaf .recent img {
+                    display: block;
+                    width: 100%;
+                    aspect-ratio: 16 / 9;
+                    object-fit: cover;
+                    border-radius: 7px;
+                    background: var(--raise);
+                    transition: opacity 0.2s;
+                }
+                #ssaf .recent.blocked img {
+                    opacity: 0.25;
+                }
+                #ssaf .about {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: baseline;
+                    gap: 12px;
+                    margin: 10px 2px 0;
+                }
+                #ssaf .about b {
+                    min-width: 0;
+                    font-weight: 600;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+                #ssaf .about span {
+                    flex: none;
+                    color: var(--dim);
+                    font-size: 13.5px;
+                    font-variant-numeric: tabular-nums;
+                }
+                #ssaf .recent .note {
+                    margin: 0 2px 10px;
+                }
+
+                /* The preview, with its round buttons. */
+                #ssaf .frame {
+                    position: relative;
+                }
+                #ssaf .turn {
+                    position: absolute;
+                    z-index: 9;
+                    top: 50%;
+                    display: grid;
+                    place-items: center;
+                    width: 40px;
+                    height: 40px;
+                    margin: -20px 0 0;
+                    padding: 0;
+                    color: #fff;
+                    background: rgba(14, 17, 23, 0.72);
+                    border: 1px solid rgba(255, 255, 255, 0.28);
+                    border-radius: 50%;
+                    cursor: pointer;
+                    transition:
+                        background 0.2s,
+                        opacity 0.3s;
+                }
+                #ssaf .turn.back {
+                    left: 10px;
+                }
+                #ssaf .turn.on {
+                    right: 10px;
+                }
+                #ssaf .turn.block {
+                    top: 10px;
+                    right: 10px;
+                    width: 34px;
+                    height: 34px;
+                    margin: 0;
+                    background: #d32f2f;
+                }
+                #ssaf .turn.block:hover {
+                    background: #f04438;
+                }
+                #ssaf .undo {
+                    position: absolute;
+                    z-index: 9;
+                    top: 10px;
+                    left: 10px;
+                    max-width: calc(100% - 64px);
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 5px 6px 5px 12px;
+                    font-size: 14px;
+                    background: rgba(14, 17, 23, 0.92);
+                    border: 1px solid var(--line2);
+                    border-radius: 10px;
+                }
+                #ssaf .undo[hidden] {
+                    display: none;
+                }
+                #ssaf .undo span {
+                    min-width: 0;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+                #ssaf .turn:hover {
+                    background: var(--accent);
+                }
+                #ssaf .turn:disabled {
+                    opacity: 0.25;
+                    background: rgba(14, 17, 23, 0.72);
+                    cursor: default;
+                }
+                #ssaf .tv {
+                    position: relative;
+                    aspect-ratio: 16 / 9;
+                    overflow: hidden;
+                    border-radius: 10px;
+                    border: 1px solid var(--line2);
+                    background: #000;
+                    color: #fff;
+                }
+                #ssaf .tv .ssaf-name small {
+                    font-size: max(calc(var(--u) * 1.7), 9px);
+                }
+
+                /* The time of day under it, with a slider on a coloured band. */
+                #ssaf .now {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: baseline;
+                    gap: 12px;
+                    margin: 14px 0 8px;
+                }
+                #ssaf .now b {
+                    font-size: 20px;
+                    font-variant-numeric: tabular-nums;
+                }
+                #ssaf .now span {
+                    color: var(--dim);
+                    font-size: 14px;
+                    text-align: right;
+                }
+                #ssaf .band {
+                    position: relative;
+                    height: 30px;
+                }
+                #ssaf .band canvas {
+                    position: absolute;
+                    top: 8px;
+                    left: 0;
+                    width: 100%;
+                    height: 14px;
+                    border-radius: 7px;
+                    border: 1px solid var(--line2);
+                }
+                #ssaf .band input {
+                    position: absolute;
+                    inset: 0;
+                    width: 100%;
+                    height: 30px;
+                    margin: 0;
+                    appearance: none;
+                    -webkit-appearance: none;
+                    background: none;
+                    cursor: pointer;
+                }
+                #ssaf .band input::-webkit-slider-runnable-track {
+                    background: none;
+                }
+                #ssaf .band input::-webkit-slider-thumb {
+                    -webkit-appearance: none;
+                    width: 12px;
+                    height: 30px;
+                    margin: 0;
+                    border-radius: 6px;
+                    background: #fff;
+                    border: 3px solid #0c0e12;
+                }
+                #ssaf .band input::-moz-range-thumb {
+                    width: 6px;
+                    height: 24px;
+                    border-radius: 6px;
+                    background: #fff;
+                    border: 3px solid #0c0e12;
+                }
+                #ssaf .hours {
+                    display: flex;
+                    justify-content: space-between;
+                    color: var(--dim);
+                    font-size: 12.5px;
+                }
+                #ssaf .key {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 4px 14px;
+                    margin: 10px 0 14px;
+                    color: var(--dim);
+                    font-size: 13px;
+                }
+                #ssaf .key span::before {
+                    content: '';
+                    display: inline-block;
+                    width: 10px;
+                    height: 10px;
+                    margin-right: 6px;
+                    border-radius: 3px;
+                    background: var(--c);
+                    border: 1px solid var(--line2);
+                }
+                #ssafFull {
+                    margin-left: auto;
+                    font-family: system-ui, sans-serif;
+                }
+                #ssaf .tools {
+                    display: none;
+                }
+                /*
+                 * Full screen: the picture fills the screen as it will on the TV. The controls sit at the top, clear
+                 * of the title
+                 * and clock, and hide after a moment.
+                 */
+                #ssafShow.full {
+                    position: fixed;
+                    inset: 0;
+                    width: 100vw;
+                    height: 100vh;
+                    max-width: none;
+                    max-height: none;
+                    margin: 0;
+                    padding: 0;
+                    border: 0;
+                    overflow: hidden;
+                    background: #000;
+                    color: var(--text);
+                    outline: 0;
+                }
+                #ssafShow.full .frame {
+                    width: 100%;
+                    height: 100%;
+                }
+                #ssafShow.full .turn {
+                    width: 56px;
+                    height: 56px;
+                    margin-top: -28px;
+                }
+                #ssafShow.full .turn.block {
+                    display: none;
+                } /* there a cross would look like "close" */
+                #ssaf .plain.block {
+                    margin-left: auto;
+                    color: #fff;
+                    background: #d32f2f;
+                    border-color: transparent;
+                }
+                #ssaf .plain.block:hover {
+                    background: #f04438;
+                }
+                #ssafShow.full .undo {
+                    top: auto;
+                    bottom: 24px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                }
+                #ssafShow.full.idle .turn {
+                    opacity: 0;
+                    pointer-events: none;
+                }
+                #ssafShow.full .tv {
+                    width: 100%;
+                    height: 100%;
+                    aspect-ratio: auto;
+                    border: 0;
+                    border-radius: 0;
+                }
+                #ssafShow.full .panel {
+                    position: absolute;
+                    z-index: 10;
+                    top: 24px;
+                    left: 50%;
+                    width: min(720px, 92vw);
+                    padding: 6px 20px 16px;
+                    transform: translateX(-50%);
+                    background: rgba(14, 17, 23, 0.92);
+                    border: 1px solid var(--line2);
+                    border-radius: 16px;
+                    transition: opacity 0.4s;
+                }
+                #ssafShow.full .tools {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    margin-top: 10px;
+                    color: var(--dim);
+                    font-size: 13.5px;
+                }
+                #ssafShow.full.idle {
+                    cursor: none;
+                }
+                #ssafShow.full.idle .panel {
+                    opacity: 0;
+                    pointer-events: none;
+                }
+
+                /* Narrow windows and phones. */
+                @container (max-width: 720px) {
+                    #ssaf .cols {
+                        grid-template-columns: minmax(0, 1fr);
+                    }
+                    #ssaf .look {
+                        position: static;
+                        order: -1;
+                        max-height: none;
+                    }
+                    #ssaf .tiles {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                    }
+                }
+                @container (max-width: 560px) {
+                    #ssaf .card {
+                        padding: 16px;
+                    }
+                    #ssaf .tile {
+                        padding: 14px;
+                    }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    #ssaf * {
+                        transition: none !important;
+                    }
+                }
+            </style>
+            <div data-role="content">
+                <div class="content-primary">
+                    <form id="ssaf">
+                        <div class="head">
+                            <h1>Super Screensaver</h1>
+                            <p class="status" id="ssafStatus">Checking when it last ran</p>
+                        </div>
+
+                        <!-- Each card shows a setting and leads to it. -->
+                        <div class="tiles">
+                            <button type="button" class="tile" data-go="Age">
+                                <span class="label">
+                                    <span class="icon">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" />
+                                            <path d="M9 12l2 2 4-4" />
+                                        </svg>
+                                    </span>
+                                    Age limit
+                                </span>
+                                <span class="value" data-tile="Age"></span>
+                                <span class="note" data-tile="AgeNote"></span>
+                            </button>
+                            <button type="button" class="tile" data-go="Timing">
+                                <span class="label">
+                                    <span class="icon">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <circle cx="12" cy="12" r="9" />
+                                            <path d="M12 7v5l3 2" />
+                                        </svg>
+                                    </span>
+                                    Starts after
+                                </span>
+                                <span class="value" data-tile="Start"></span>
+                                <span class="note" data-tile="StartNote"></span>
+                            </button>
+                            <button type="button" class="tile" data-go="Night">
+                                <span class="label">
+                                    <span class="icon">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />
+                                        </svg>
+                                    </span>
+                                    Night brightness
+                                </span>
+                                <span class="value" data-tile="Night"></span>
+                                <span class="note" data-tile="NightNote"></span>
+                            </button>
+                            <button type="button" class="tile" data-go="BlackRow">
+                                <span class="label">
+                                    <span class="icon">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                            <path d="M12 3v8" />
+                                            <path d="M6.5 7a8 8 0 1 0 11 0" />
+                                        </svg>
+                                    </span>
+                                    Black screen
+                                </span>
+                                <span class="value" data-tile="Black"></span>
+                                <span class="note" data-tile="BlackNote"></span>
+                            </button>
+                        </div>
+
+                        <div class="cols">
+                            <div>
+                                <!-- Blocking -->
+                                <section class="card">
+                                    <h2>Blocking pictures</h2>
+                                    <p class="note">
+                                        See a picture you don't want? Press the red cross on the preview.
+                                    </p>
+                                    <label class="row">
+                                        <span>
+                                            <b>Arrow keys during the screensaver</b>
+                                            <small>
+                                                For keyboards and TV remotes. Left and right change the picture. Up or
+                                                down opens a menu, where you can start watching it, read about it, add
+                                                it to your favourites or block it. Anyone signed in can use them. When
+                                                this is off, any key closes the screensaver, and the pictures it showed
+                                                are listed here instead.
+                                            </small>
+                                        </span>
+                                        <input type="checkbox" class="switch" data-key="ArrowKeys" />
+                                    </label>
+                                    <!-- Only while the arrow keys are off -->
+                                    <div id="ssafRecentCard" hidden>
+                                        <h3>Recently shown</h3>
+                                        <p class="note">
+                                            Did a picture slip through? Block that picture, or hide the title for good.
+                                        </p>
+                                        <div
+                                            class="recent"
+                                            id="ssafRecentPart"
+                                            role="group"
+                                            aria-label="Recently shown pictures"
+                                            hidden
+                                        >
+                                            <div class="frame">
+                                                <img id="ssafRecentPicture" alt="" />
+                                                <button
+                                                    type="button"
+                                                    class="turn back"
+                                                    id="ssafNewer"
+                                                    aria-label="Newer picture"
+                                                >
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M15 5l-7 7 7 7" />
+                                                    </svg>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="turn on"
+                                                    id="ssafOlder"
+                                                    aria-label="Older picture"
+                                                >
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M9 5l7 7-7 7" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                            <div class="about">
+                                                <b id="ssafRecentName"></b>
+                                                <span id="ssafRecentPlace"></span>
+                                            </div>
+                                            <p class="note" id="ssafRecentTime"></p>
+                                            <div id="ssafRecentTools"></div>
+                                        </div>
+                                        <p class="note" id="ssafNoRecent">Nothing has been shown yet.</p>
+                                    </div>
+                                    <div class="blockedhead">
+                                        <h3>
+                                            Blocked pictures
+                                            <span class="total" id="ssafBlockedTotal"></span>
+                                        </h3>
+                                        <div
+                                            class="seg"
+                                            data-pick="BlockPicturesFor"
+                                            role="group"
+                                            aria-label="Who blocked pictures are kept from"
+                                        ></div>
+                                    </div>
+                                    <p class="note" id="ssafBlockedNote" aria-live="polite"></p>
+                                    <ul class="list" id="ssafBlocked"></ul>
+                                </section>
+
+                                <!-- Artwork: rating, children's hours, libraries, genres, titles -->
+                                <section class="card" id="ssafAge">
+                                    <h2>Artwork</h2>
+                                    <p class="note">Unrated titles stay hidden unless you choose No limit.</p>
+                                    <h3 style="margin-top: 0">Highest rating to show</h3>
+                                    <div class="opts" data-pick="MaxAge"></div>
+                                    <label class="row">
+                                        <span>
+                                            <b>Children's hours</b>
+                                            <small>
+                                                Uses a stricter limit while children are around. Times follow the
+                                                server's clock.
+                                            </small>
+                                        </span>
+                                        <input type="checkbox" class="switch" data-key="KidsHours" />
+                                    </label>
+                                    <div class="fields" data-needs="KidsHours">
+                                        <label class="field">
+                                            <span>From</span>
+                                            <input type="time" data-key="KidsStart" required />
+                                        </label>
+                                        <label class="field">
+                                            <span>Until</span>
+                                            <input type="time" data-key="KidsEnd" required />
+                                        </label>
+                                        <label class="field">
+                                            <span>Highest rating</span>
+                                            <select data-key="KidsMaxAge"></select>
+                                        </label>
+                                    </div>
+                                    <h3>Libraries</h3>
+                                    <div class="chips" data-chips="HiddenLibraries"></div>
+                                    <h3>Genres</h3>
+                                    <p class="note">Click a genre to leave it out.</p>
+                                    <div class="chips" data-chips="HiddenGenres"></div>
+                                    <h3>
+                                        Hidden titles
+                                        <span class="total" id="ssafHiddenTotal"></span>
+                                    </h3>
+                                    <ul class="list" id="ssafHidden"></ul>
+                                    <label class="field">
+                                        <input
+                                            type="search"
+                                            id="ssafFind"
+                                            autocomplete="off"
+                                            placeholder="Type a title to hide it"
+                                            aria-label="Type a title to hide it"
+                                        />
+                                    </label>
+                                    <ul class="list" id="ssafFound" style="margin-top: 8px"></ul>
+                                </section>
+
+                                <!-- Timing -->
+                                <section class="card" id="ssafTiming">
+                                    <h2>Timing</h2>
+                                    <label class="row">
+                                        <span>
+                                            <b>Turn on in every browser</b>
+                                            <small>
+                                                Applies to everyone who signs in. When this is off, each browser uses
+                                                its own choice under Settings, Display.
+                                            </small>
+                                        </span>
+                                        <input type="checkbox" class="switch" data-key="ManageBrowsers" />
+                                    </label>
+                                    <div class="fields" data-needs="ManageBrowsers">
+                                        <label class="field">
+                                            <span>Start after (minutes)</span>
+                                            <input
+                                                type="number"
+                                                data-key="StartAfterSeconds"
+                                                data-per="60"
+                                                min="0.5"
+                                                max="1440"
+                                                step="0.5"
+                                                required
+                                            />
+                                        </label>
+                                        <label class="field">
+                                            <span>Show each picture for (seconds)</span>
+                                            <input
+                                                type="number"
+                                                data-key="PictureSeconds"
+                                                min="1"
+                                                max="3600"
+                                                step="1"
+                                                required
+                                            />
+                                        </label>
+                                    </div>
+                                </section>
+
+                                <!-- Transition -->
+                                <section class="card">
+                                    <h2>Transition</h2>
+                                    <p class="note">Choose one to see it in the preview.</p>
+                                    <div class="opts" data-pick="Transition"></div>
+                                </section>
+
+                                <!-- Title and clock -->
+                                <section class="card">
+                                    <h2>On the picture</h2>
+                                    <label class="row">
+                                        <span>
+                                            <b>Title</b>
+                                            <small>The movie or series, its year and rating.</small>
+                                        </span>
+                                        <input type="checkbox" class="switch" data-key="ShowTitle" />
+                                    </label>
+                                    <div class="fields" data-needs="ShowTitle">
+                                        <label class="field">
+                                            <span>Title style</span>
+                                            <select data-key="TitleStyle">
+                                                <option value="Logo">Movie's own logo</option>
+                                                <option value="Text">Plain text</option>
+                                            </select>
+                                        </label>
+                                        <label class="field">
+                                            <span>Title comes in</span>
+                                            <select
+                                                data-key="TitleEntrance"
+                                                title="A second after the picture. It leaves the same way, a second before the picture goes."
+                                            >
+                                                <option value="Left">From the left</option>
+                                                <option value="Bottom">From the bottom</option>
+                                                <option value="Fade">Fades in</option>
+                                                <option value="None">At once</option>
+                                            </select>
+                                        </label>
+                                        <label class="field">
+                                            <span>
+                                                Title size
+                                                <output data-out="TitleSize"></output>
+                                            </span>
+                                            <input type="range" min="50" max="150" step="10" data-key="TitleSize" />
+                                        </label>
+                                    </div>
+                                    <label class="row">
+                                        <span>
+                                            <b>Clock</b>
+                                            <small>The time, on the opposite side from the title.</small>
+                                        </span>
+                                        <input type="checkbox" class="switch" data-key="ShowClock" />
+                                    </label>
+                                    <div class="fields" data-needs="ShowClock">
+                                        <label class="field">
+                                            <span>
+                                                Clock thickness
+                                                <output data-out="ClockWeight"></output>
+                                            </span>
+                                            <input type="range" min="1" max="5" step="1" data-key="ClockWeight" />
+                                        </label>
+                                        <label class="field">
+                                            <span>
+                                                Clock size
+                                                <output data-out="ClockSize"></output>
+                                            </span>
+                                            <input type="range" min="50" max="200" step="10" data-key="ClockSize" />
+                                        </label>
+                                    </div>
+                                    <label class="row">
+                                        <span>
+                                            <b>Shift them slightly</b>
+                                            <small>
+                                                Moves them a little every three minutes, to help protect OLED screens
+                                                from lasting marks.
+                                            </small>
+                                        </span>
+                                        <input type="checkbox" class="switch" data-key="MoveText" />
+                                    </label>
+                                </section>
+
+                                <!-- Brightness, night and black screen -->
+                                <section class="card">
+                                    <h2>Brightness</h2>
+                                    <p class="note">
+                                        Changes the screensaver only. Times follow the clock of the device showing it.
+                                    </p>
+                                    <label class="field">
+                                        <span>
+                                            Normal brightness
+                                            <output data-out="Brightness"></output>
+                                        </span>
+                                        <input type="range" min="5" max="100" step="5" data-key="Brightness" />
+                                    </label>
+                                    <label class="row" id="ssafNight">
+                                        <span>
+                                            <b>Dim at night</b>
+                                            <small>Lowers the brightness between two times.</small>
+                                        </span>
+                                        <input type="checkbox" class="switch" data-key="DimAtNight" />
+                                    </label>
+                                    <div class="fields" data-needs="DimAtNight">
+                                        <label class="field">
+                                            <span>From</span>
+                                            <input type="time" data-key="NightStart" required />
+                                        </label>
+                                        <label class="field">
+                                            <span>Until</span>
+                                            <input type="time" data-key="NightEnd" required />
+                                        </label>
+                                        <label class="field">
+                                            <span>
+                                                Night brightness
+                                                <output data-out="NightBrightness"></output>
+                                            </span>
+                                            <input type="range" min="5" max="100" step="5" data-key="NightBrightness" />
+                                        </label>
+                                    </div>
+                                    <label class="row" id="ssafBlackRow">
+                                        <span>
+                                            <b>Black screen late at night</b>
+                                            <small>
+                                                Shows plain black instead of pictures. The TV itself stays on.
+                                            </small>
+                                        </span>
+                                        <input type="checkbox" class="switch" data-key="BlackScreen" />
+                                    </label>
+                                    <div class="fields" data-needs="BlackScreen">
+                                        <label class="field">
+                                            <span>From</span>
+                                            <input type="time" data-key="BlackStart" required />
+                                        </label>
+                                        <label class="field">
+                                            <span>Until</span>
+                                            <input type="time" data-key="BlackEnd" required />
+                                        </label>
+                                    </div>
+                                </section>
+
+                                <!-- Appears when something was changed -->
+                                <div class="save" id="ssafSave" hidden>
+                                    <span>You have unsaved changes</span>
+                                    <button type="button" id="ssafDiscard">Discard</button>
+                                    <button type="submit">Save</button>
+                                </div>
+                            </div>
+
+                            <!-- Preview -->
+                            <aside class="card look">
+                                <h2>
+                                    Preview
+                                    <button type="button" class="plain" id="ssafFull">Full screen</button>
+                                </h2>
+                                <p class="note">Drag the handle to see any time of day.</p>
+                                <div id="ssafShow" tabindex="-1">
+                                    <div class="frame">
+                                        <div class="tv" id="ssafTv"><div class="ssaf-stage"></div></div>
+                                        <button
+                                            type="button"
+                                            class="turn back"
+                                            id="ssafPrevious"
+                                            aria-label="Previous picture"
+                                        >
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <path d="M15 5l-7 7 7 7" />
+                                            </svg>
+                                        </button>
+                                        <button type="button" class="turn on" id="ssafNext" aria-label="Next picture">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="turn block"
+                                            id="ssafBlock"
+                                            aria-label="Block this picture"
+                                            title="Block this picture"
+                                        >
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <path d="M6 6l12 12M18 6L6 18" />
+                                            </svg>
+                                        </button>
+                                        <div class="undo" id="ssafUndo" role="status" hidden>
+                                            <span></span>
+                                            <button type="button" class="plain">Undo</button>
+                                        </div>
+                                    </div>
+                                    <div class="panel">
+                                        <div class="now">
+                                            <b id="ssafTime"></b>
+                                            <span id="ssafNow"></span>
+                                        </div>
+                                        <div class="band">
+                                            <canvas width="1440" height="1"></canvas>
+                                            <input
+                                                type="range"
+                                                id="ssafMinute"
+                                                min="0"
+                                                max="1439"
+                                                step="5"
+                                                aria-label="Time of day to preview"
+                                            />
+                                        </div>
+                                        <div class="hours">
+                                            <span>00</span>
+                                            <span>06</span>
+                                            <span>12</span>
+                                            <span>18</span>
+                                            <span>24</span>
+                                        </div>
+                                        <div class="tools">
+                                            <span>The arrow keys change the picture too</span>
+                                            <button type="button" class="plain block">Block picture</button>
+                                            <button type="button" class="plain" id="ssafClose">Close</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="key">
+                                    <span style="--c: #3ddc84">Children's hours</span>
+                                    <span style="--c: #00a4dc">Usual limit</span>
+                                    <span style="--c: #6d6bd6">Dimmed</span>
+                                    <span style="--c: #050608">Black</span>
+                                </div>
+                                <p class="note" id="ssafCount" aria-live="polite"></p>
+                            </aside>
+                        </div>
+
+                        <!-- noreferrer keeps this server's address from the website. -->
+                        <p class="maker">
+                            Made by
+                            <a href="https://doorilet.com" target="_blank" rel="noopener noreferrer">Doorilet</a>
+                        </p>
+                    </form>
+                </div>
+            </div>
+            <script type="text/javascript">
+                (function () {
+                    const pluginId = '3b1c8f52-6d0e-4a57-9c41-7e2a5d90b6f3';
+                    
+                    // The choices for the highest rating: age, name and examples.
+                    const ratings = [
+                        [0, 'Everyone', 'G, U, TV-G'],
+                        [10, 'PG', 'TV-PG'],
+                        [13, 'PG-13', '12A'],
+                        [16, '16', 'TV-14, 15, M'],
+                        [17, 'R', 'TV-MA'],
+                        [18, 'R18', '18, NC-17'],
+                        [-1, 'No limit', 'And unrated']
+                    ];
+                    
+                    // The transitions: value, name and what it does.
+                    const effects = [
+                        ['Slide', 'Slide', 'Moves left'],
+                        ['Fade', 'Fade', 'Blends'],
+                        ['Zoom', 'Slow zoom', 'Fades and drifts'],
+                        ['Black', 'Through black', 'Out, then in'],
+                        ['Wipe', 'Wipe', 'Uncovers'],
+                        ['None', 'No effect', 'At once']
+                    ];
+                    const thicknesses = ['Thin', 'Light', 'Normal', 'Thick', 'Bold'];
+
+                    const page = document.querySelector('#ScreensaverAgeFilterPage');
+                    const form = page.querySelector('#ssaf');
+
+                    /** Finds an element by its ID, without the "ssaf" they all start with. */
+                    const get = name => page.querySelector('#ssaf' + name);
+
+                    /** Finds every element that matches, in the form. */
+                    const all = query => Array.from(form.querySelectorAll(query));
+
+                    /** Makes an element with properties and content. */
+                    const make = (tag, values, ...children) => {
+                        const node = Object.assign(document.createElement(tag), values);
+                        node.append(...children);
+                        return node;
+                    };
+
+                    let saved = null; // the settings on the server
+                    let s = null; // the settings on screen
+                    let minute = 0; // the time of day in the preview
+                    let recent = []; // the pictures shown lately, newest first
+                    let recentId = null; // the recently shown picture on view
+                    const titles = {}; // items by ID
+
+                    // Drawn by the script the plugin adds to Jellyfin's page, exactly as on a real screen.
+                    const painter =
+                        window.ScreensaverAgeFilter && window.ScreensaverAgeFilter.makeScreen
+                            ? window.ScreensaverAgeFilter
+                            : null;
+                    const screen = painter && painter.makeScreen(get('Tv'));
+                    const stage = get('Tv').querySelector('.ssaf-stage');
+                    
+                    let pool = []; // the titles the preview may show
+                    let onShow = null; // the title whose picture is in the preview now
+                    let poolKey = null; // the choices that list belongs to
+                    let poolTimer = 0;
+                    let current = null; // the title that was asked for last; its picture may still be loading
+                    let turn = 0; // timer for the next picture
+                    let goodbye = 0; // timer that sends the title off
+
+                    /** Writes a minute of the day as HH:mm. */
+                    const timeText = m => [Math.floor(m / 60), m % 60].map(n => String(n).padStart(2, '0')).join(':');
+
+                    /**
+                     * Tells whether a minute of the day lies between two times. Past midnight, the start is the later
+                     * of the two.
+                     */
+                    const between = (m, start, end) => {
+                        const now = timeText(m);
+                        return start < end ? now >= start && now < end : now >= start || now < end;
+                    };
+
+                    /** Gets the name of the rating for an age. */
+                    const ratingName = age => (ratings.find(r => r[0] === age) || [0, 'Age ' + age])[1];
+
+                    /** Gets the limit during children's hours, which never loosens the usual one. */
+                    const kidsAge = () => (s.MaxAge < 0 ? s.KidsMaxAge : Math.min(s.MaxAge, s.KidsMaxAge));
+
+                    /** Gets the address of a title's background picture. */
+                    const picture = (id, index, tag, width) =>
+                        ApiClient.getScaledImageUrl(id, { type: 'Backdrop', index: index, maxWidth: width, tag: tag });
+
+                    /**
+                     * Tells whether blocked pictures may appear outside children's hours. Without such hours they
+                     * stay out all day.
+                     */
+                    const kidsOnly = () => s.KidsHours && s.BlockPicturesFor === 'Kids';
+
+                    /** Works out what applies at a minute of the day. */
+                    function at(m) {
+                        const kids = s.KidsHours && between(m, s.KidsStart, s.KidsEnd);
+                        const dim = s.DimAtNight && between(m, s.NightStart, s.NightEnd);
+                        return {
+                            kids: kids,
+                            dim: dim,
+                            blocking: kids || !kidsOnly(),
+                            black: s.BlackScreen && between(m, s.BlackStart, s.BlackEnd),
+                            limit: kids ? kidsAge() : s.MaxAge,
+                            bright: dim ? s.NightBrightness : s.Brightness
+                        };
+                    }
+
+                    /** Changes settings on screen. They reach the server only with Save. */
+                    function change(values) {
+                        Object.assign(s, values);
+                        draw();
+                    }
+
+                    /** Adds an entry to one of the list settings. */
+                    const add = (key, value) => change({ [key]: s[key].filter(x => x !== value).concat(value) });
+
+                    /** Takes an entry out of one of the list settings. */
+                    const remove = (key, value) => change({ [key]: s[key].filter(x => x !== value) });
+
+                    // ---- Preview
+
+                    /**
+                     * Asks the server which titles may appear with the choices on screen, saved or not. Waits a
+                     * moment, so that
+                     * several quick changes make one request.
+                     */
+                    function askForPool() {
+                        const now = at(minute);
+                        const key = JSON.stringify([
+                            now.limit,
+                            s.HiddenLibraries,
+                            s.HiddenGenres,
+                            s.HiddenTitles,
+                            now.blocking && s.BlockedPictures
+                        ]);
+                        if (key === poolKey) return;
+                        poolKey = key;
+                        clearTimeout(poolTimer);
+                        poolTimer = setTimeout(function () {
+                            ApiClient.getItems(ApiClient.getCurrentUserId(), {
+                                ImageTypes: 'Backdrop',
+                                EnableImageTypes: 'Backdrop,Logo',
+                                IncludeItemTypes: 'Movie,Series,MusicArtist',
+                                SortBy: 'Random',
+                                Recursive: true,
+                                ImageTypeLimit: 10,
+                                ssafPreview: JSON.stringify(Object.assign({}, s, { Minute: minute }))
+                            })
+                                .then(function (result) {
+                                    if (key !== poolKey) return;
+                                    pool = result.Items;
+                                    get('Count').textContent = result.TotalRecordCount
+                                        ? result.TotalRecordCount +
+                                          (result.TotalRecordCount === 1 ? ' title' : ' titles') +
+                                          ' can appear at this time.'
+                                        : 'No titles match these choices, so the screensaver will not start.';
+                                    if (!current || !pool.some(item => item.Id === current.Id)) advance(1);
+                                })
+                                .catch(function () {
+                                    get('Count').textContent = 'The preview could not be loaded.';
+                                });
+                        }, 250);
+                    }
+
+                    get('Previous').addEventListener('click', () => advance(-1));
+                    get('Next').addEventListener('click', () => advance(1));
+
+                    // The cross blocks the picture on show and moves on. It can be undone for a while.
+                    let undoTimer = 0;
+                    all('#ssafShow .block').forEach(cross =>
+                        cross.addEventListener('click', function (event) {
+                            const item = onShow;
+                            // The second half of a double click would block the next picture.
+                            if (!item || event.detail > 1) return;
+                            const entry = item.Id + ':' + item.BackdropImageTags[0];
+                            const box = get('Undo');
+                            box.querySelector('button').hidden = s.BlockedPictures.includes(entry);
+                            if (s.BlockedPictures.includes(entry)) {
+                                // on show because it is not children's hours
+                                box.querySelector('span').textContent = "Already blocked in children's hours";
+                                box.hidden = false;
+                                clearTimeout(undoTimer);
+                                undoTimer = setTimeout(function () {
+                                    box.hidden = true;
+                                }, 8000);
+                                return;
+                            }
+
+                            if (current === item) advance(1);
+                            pool = pool.filter(x => x !== item);
+                            if (!pool.length) advance(1);
+                            add('BlockedPictures', entry);
+                            box.querySelector('span').textContent =
+                                (kidsOnly() ? "Blocked in children's hours: " : 'Blocked: ') + item.Name;
+                            box.querySelector('button').onclick = function () {
+                                box.hidden = true;
+                                remove('BlockedPictures', entry);
+                            };
+                            box.hidden = false;
+                            clearTimeout(undoTimer);
+                            undoTimer = setTimeout(function () {
+                                box.hidden = true;
+                            }, 8000);
+                        })
+                    );
+
+                    /**
+                     * Shows another picture in the preview: 1 for the next, -1 for the previous, 0 for the same one
+                     * again.
+                     */
+                    function advance(steps) {
+                        clearTimeout(turn);
+                        clearTimeout(goodbye);
+                        if (!painter || !s || !page.isConnected || page.classList.contains('hide')) return;
+                        if (!pool.length) {
+                            current = onShow = screen.title = null;
+                            stage.ssafNext = null;
+                            stage.replaceChildren();
+                            painter.paint(screen, s, minute);
+                            return;
+                        }
+
+                        const item = (current =
+                            pool[
+                                (pool.findIndex(x => current && x.Id === current.Id) + steps + pool.length) %
+                                    pool.length
+                            ]);
+                        painter.play(
+                            stage,
+                            picture(
+                                item.Id,
+                                0,
+                                item.BackdropImageTags[0],
+                                show.classList.contains('full') ? 1920 : 960
+                            ),
+                            s.Transition,
+                            s.PictureSeconds,
+                            function (arrival) {
+                                screen.settled = Date.now() + arrival;
+                                screen.titleGone = false;
+                                onShow = item;
+                                const logo = item.ImageTags && item.ImageTags.Logo;
+                                screen.title = {
+                                    Name: item.Name,
+                                    Year: item.ProductionYear,
+                                    Rating: item.CustomRating || item.OfficialRating,
+                                    LogoUrl: logo
+                                        ? ApiClient.getScaledImageUrl(item.Id, {
+                                              type: 'Logo',
+                                              maxWidth: 600,
+                                              tag: logo
+                                          })
+                                        : null
+                                };
+                                painter.paint(screen, s, minute);
+                            }
+                        );
+                        keepTime();
+                    }
+
+                    // Pointing at the cross holds the picture, so it cannot change just before the click.
+                    let held = false; // the pointer rests on the cross
+                    all('#ssafShow .block').forEach(cross =>
+                        cross.addEventListener('pointerenter', function (event) {
+                            if (event.pointerType !== 'mouse') return;
+                            held = true;
+                            clearTimeout(turn);
+                            clearTimeout(goodbye);
+                            if (!screen.titleGone) return;
+                            screen.titleGone = false;
+                            painter.paint(screen, s, minute);
+                        })
+                    );
+                    all('#ssafShow .block').forEach(cross =>
+                        cross.addEventListener('pointerleave', function () {
+                            if (!held) return;
+                            held = false;
+                            keepTime();
+                        })
+                    );
+
+                    /** Starts the time for the picture on show. */
+                    function keepTime() {
+                        if (held || !pool.length) return;
+                        const time = Math.max(2, s.PictureSeconds || 5) * 1000;
+                        clearTimeout(turn);
+                        clearTimeout(goodbye);
+                        turn = setTimeout(() => advance(1), time);
+                        // The title goes before the picture does.
+                        if (pool.length > 1)
+                            goodbye = setTimeout(
+                                function () {
+                                    screen.titleGone = true;
+                                    painter.paint(screen, s, minute);
+                                },
+                                time - painter.titleGap(s)
+                            );
+                    }
+
+                    // ---- Full screen preview
+
+                    const show = get('Show');
+                    let idle = 0; // timer that hides the controls
+
+                    /** Shows the full screen controls, and hides them again after four seconds. */
+                    function wake() {
+                        clearTimeout(idle);
+                        show.classList.remove('idle');
+                        if (show.classList.contains('full')) idle = setTimeout(() => show.classList.add('idle'), 4000);
+                    }
+
+                    /** Switches the preview between its place on the page and the full screen. */
+                    function setFull(on) {
+                        if (on === show.classList.contains('full')) return;
+                        show.classList.toggle('full', on);
+                        wake();
+                        if (!s) return;
+                        if (painter) painter.paint(screen, s, minute);
+                        if (on) advance(0); // the same picture again, sharp enough for a whole screen
+                    }
+
+                    // Fills the window at once, then the whole screen if the browser allows it. Some never answer
+                    // that request.
+                    get('Full').addEventListener('click', function () {
+                        const root = document.documentElement;
+                        show.popover = 'manual';
+                        show.showPopover();
+                        setFull(true);
+                        show.focus();
+                        if (root.requestFullscreen)
+                            root.requestFullscreen().catch(function () {
+                                /* it still fills the window */
+                            });
+                    });
+
+                    /** Leaves the full screen preview. */
+                    function close() {
+                        if (!show.classList.contains('full')) return;
+                        show.hidePopover();
+                        show.popover = null;
+                        setFull(false);
+                        if (document.fullscreenElement) document.exitFullscreen();
+                        get('Full').focus({ preventScroll: true });
+                    }
+
+                    get('Close').addEventListener('click', close);
+                    document.addEventListener('fullscreenchange', function () {
+                        if (!document.fullscreenElement) close();
+                    });
+                    window.addEventListener('resize', function () {
+                        if (painter && s && page.isConnected) painter.paint(screen, s, minute);
+                    });
+                    ['pointermove', 'pointerdown', 'input'].forEach(name => show.addEventListener(name, wake));
+                    show.addEventListener('keydown', function (event) {
+                        if (!show.classList.contains('full')) return;
+                        wake();
+                        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+                        if (event.key === 'Escape') close();
+                        else if (step && event.target !== get('Minute'))
+                            advance(step); // on the slider they move the time
+                        else return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                    });
+
+                    // The cards at the top glide to their settings and point them out.
+                    all('[data-go]').forEach(tile =>
+                        tile.addEventListener('click', function () {
+                            const target = get(tile.dataset.go);
+                            const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                            target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+                            target.animate(
+                                [
+                                    { boxShadow: '0 0 0 3px transparent' },
+                                    { boxShadow: '0 0 0 3px #00a4dc' },
+                                    { boxShadow: '0 0 0 3px transparent' }
+                                ],
+                                { duration: 1600, delay: 400 }
+                            );
+                            target.querySelector('button, input').focus({ preventScroll: true });
+                        })
+                    );
+
+                    // ---- Lists
+
+                    /** Looks up titles by their IDs, once each, then calls back. */
+                    function know(ids, then) {
+                        const missing = ids.filter(id => !(id in titles));
+                        if (!missing.length) return;
+                        missing.forEach(id => {
+                            titles[id] = null;
+                        });
+                        ApiClient.getItems(ApiClient.getCurrentUserId(), {
+                            Ids: missing.join(),
+                            EnableImageTypes: 'Backdrop'
+                        }).then(function (result) {
+                            result.Items.forEach(item => {
+                                titles[item.Id] = item;
+                            });
+                            then();
+                        });
+                    }
+
+                    /** Makes one entry of a list: name, picture, note and button. */
+                    function line(id, note, button, tag) {
+                        const item = titles[id];
+                        const image = item && item.BackdropImageTags && item.BackdropImageTags[0];
+                        const name = item ? item.Name : 'Title not in the library';
+                        const thumbnail = make('img', { alt: '' });
+                        if (image)
+                            thumbnail.src = picture(id, Math.max(0, item.BackdropImageTags.indexOf(tag)), image, 200);
+                        return make(
+                            'li',
+                            {},
+                            make('b', { textContent: name, title: name }),
+                            thumbnail,
+                            make('small', { textContent: note(item) }),
+                            button
+                        );
+                    }
+
+                    /** Writes a title's year and rating. */
+                    const facts = item =>
+                        item ? [item.ProductionYear, item.OfficialRating].filter(Boolean).join(' · ') : '';
+
+                    /** Makes a small button. */
+                    const button = (text, click) =>
+                        make('button', { type: 'button', className: 'plain', textContent: text, onclick: click });
+
+                    /**
+                     * Draws the hidden titles and blocked pictures, newest first; the settings keep them in the order
+                     * they were added.
+                     */
+                    function drawLists() {
+                        know(s.HiddenTitles.concat(s.BlockedPictures.map(p => p.split(':')[0])), drawLists);
+                        get('HiddenTotal').textContent = s.HiddenTitles.length || '';
+                        get('BlockedTotal').textContent = s.BlockedPictures.length || '';
+                        get('Hidden').replaceChildren(
+                            ...s.HiddenTitles.slice()
+                                .reverse()
+                                .map(id =>
+                                    line(
+                                        id,
+                                        facts,
+                                        button('Show again', () => remove('HiddenTitles', id))
+                                    )
+                                )
+                        );
+                        get('Blocked').replaceChildren(
+                            ...s.BlockedPictures.slice()
+                                .reverse()
+                                .map(function (entry) {
+                                    const [id, tag] = entry.split(':');
+                                    return line(
+                                        id,
+                                        item =>
+                                            item && item.BackdropImageTags && !item.BackdropImageTags.includes(tag)
+                                                ? 'This picture has been replaced'
+                                                : facts(item),
+                                        button('Allow again', () => remove('BlockedPictures', entry)),
+                                        tag
+                                    );
+                                })
+                        );
+                        drawRecent();
+                    }
+
+                    /**
+                     * Shows one recently shown picture at a time, newest first. Not needed while pictures can be
+                     * blocked during the
+                     * screensaver itself.
+                     */
+                    function drawRecent() {
+                        get('RecentCard').hidden = s.ArrowKeys;
+                        if (s.ArrowKeys) return;
+                        get('NoRecent').hidden = recent.length > 0;
+                        get('RecentPart').hidden = !recent.length;
+                        if (!recent.length) return;
+                        const place = Math.max(
+                            0,
+                            recent.findIndex(x => x.Id === recentId)
+                        );
+                        const shown = recent[place];
+                        const id = shown.ItemId.replace(/-/g, '');
+                        const address = x => picture(x.ItemId.replace(/-/g, ''), x.Index, x.Id.split(':')[1], 800);
+                        const off = s.BlockedPictures.includes(shown.Id) || s.HiddenTitles.includes(id);
+                        recentId = shown.Id;
+                        if (get('RecentPicture').src !== address(shown)) get('RecentPicture').src = address(shown);
+                        [place - 1, place + 1].forEach(function (near) {
+                            if (recent[near]) new Image().src = address(recent[near]);
+                        });
+                        get('RecentName').textContent = [shown.Name, shown.Rating].filter(Boolean).join(' · ');
+                        get('RecentPlace').textContent = place + 1 + ' of ' + recent.length;
+                        get('RecentTime').textContent =
+                            'Shown ' +
+                            new Date(shown.Time).toLocaleString([], {
+                                weekday: 'long',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            });
+                        get('RecentPart').classList.toggle('blocked', off);
+                        get('Newer').disabled = place === 0;
+                        get('Older').disabled = place === recent.length - 1;
+                        const tools = get('RecentTools');
+                        const state = shown.Id + off;
+                        if (tools.dataset.state === state) return;
+                        tools.dataset.state = state;
+                        tools.replaceChildren(
+                            ...(off
+                                ? [
+                                      button('Undo', () =>
+                                          change({
+                                              BlockedPictures: s.BlockedPictures.filter(x => x !== shown.Id),
+                                              HiddenTitles: s.HiddenTitles.filter(x => x !== id)
+                                          })
+                                      )
+                                  ]
+                                : [
+                                      button('Block picture', () => add('BlockedPictures', shown.Id)),
+                                      ' ',
+                                      button('Hide title', () => add('HiddenTitles', id))
+                                  ])
+                        );
+                    }
+
+                    /** Goes to a newer or older one of those pictures. */
+                    function turnRecent(steps) {
+                        const next = recent[recent.findIndex(x => x.Id === recentId) + steps];
+                        if (!next) return;
+                        recentId = next.Id;
+                        drawRecent();
+                    }
+
+                    get('Newer').addEventListener('click', () => turnRecent(-1));
+                    get('Older').addEventListener('click', () => turnRecent(1));
+                    get('RecentPart').addEventListener('keydown', function (event) {
+                        const steps = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+                        if (!steps) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        turnRecent(steps);
+                    });
+
+                    /** Asks the server for the pictures shown lately. */
+                    function loadRecent() {
+                        ApiClient.getJSON(ApiClient.getUrl('ScreensaverAgeFilter/Recent'))
+                            .then(function (list) {
+                                recent = list;
+                                if (s) drawRecent();
+                            })
+                            .catch(function () {
+                                /* keep the last list */
+                            });
+                    }
+
+                    // Picks up what a screensaver, on this screen or another, has shown since the page was opened.
+                    const keepUp = setInterval(function () {
+                        if (!page.isConnected) clearInterval(keepUp);
+                        else if (s && !s.ArrowKeys && !document.hidden && !page.classList.contains('hide'))
+                            loadRecent();
+                    }, 15000);
+
+                    // Finds titles to hide while the name is being typed.
+                    let search = 0;
+                    get('Find').addEventListener('input', function (event) {
+                        event.stopPropagation();
+                        clearTimeout(search);
+                        const text = event.target.value.trim();
+                        if (!text) {
+                            get('Found').replaceChildren();
+                            return;
+                        }
+                        search = setTimeout(function () {
+                            ApiClient.getItems(ApiClient.getCurrentUserId(), {
+                                SearchTerm: text,
+                                IncludeItemTypes: 'Movie,Series',
+                                Recursive: true,
+                                Limit: 6,
+                                EnableImageTypes: 'Backdrop'
+                            }).then(function (result) {
+                                if (get('Find').value.trim() !== text) return;
+                                result.Items.forEach(item => {
+                                    titles[item.Id] = item;
+                                });
+                                get('Found').replaceChildren(
+                                    ...result.Items.map(item =>
+                                        line(
+                                            item.Id,
+                                            facts,
+                                            button('Hide', function () {
+                                                get('Find').value = '';
+                                                get('Found').replaceChildren();
+                                                add('HiddenTitles', item.Id);
+                                            })
+                                        )
+                                    )
+                                );
+                            });
+                        }, 300);
+                    });
+                    get('Find').addEventListener('keydown', event => {
+                        if (event.key === 'Enter') event.preventDefault();
+                    });
+
+                    // ---- Drawing the page
+
+                    let listsKey = null; // what the lists were last drawn from
+
+                    /** Brings the whole page up to date with the settings on screen. */
+                    function draw() {
+                        const now = at(minute);
+                        all('[data-pick]').forEach(box =>
+                            Array.from(box.children).forEach(b =>
+                                b.setAttribute('aria-pressed', String(s[box.dataset.pick]) === b.dataset.value)
+                            )
+                        );
+                        all('[data-chips]').forEach(box =>
+                            Array.from(box.children).forEach(b =>
+                                b.setAttribute('aria-pressed', !s[box.dataset.chips].includes(b.dataset.value))
+                            )
+                        );
+                        all('[data-key]').forEach(function (input) {
+                            const value = s[input.dataset.key];
+                            if (input.type === 'checkbox') input.checked = value;
+                            else if (input !== document.activeElement || input.type === 'range')
+                                input.value = input.dataset.per ? value / input.dataset.per : value;
+                        });
+                        // Greys out settings that have no effect, keeping their values.
+                        all('[data-needs]').forEach(function (area) {
+                            const on = s[area.dataset.needs];
+                            area.classList.toggle('off', !on);
+                            area.querySelectorAll('input, select').forEach(input => {
+                                input.disabled = !on;
+                            });
+                        });
+                        all('[data-out]').forEach(function (out) {
+                            const value = s[out.dataset.out];
+                            out.textContent = out.dataset.out === 'ClockWeight' ? thicknesses[value - 1] : value + '%';
+                        });
+
+                        const tiles = {
+                            Age: ratingName(s.MaxAge),
+                            AgeNote: s.KidsHours
+                                ? ratingName(kidsAge()) + ' from ' + s.KidsStart + ' to ' + s.KidsEnd
+                                : 'All day',
+                            Start: s.ManageBrowsers ? Math.round(s.StartAfterSeconds / 6) / 10 + ' min' : 'Varies',
+                            StartNote: s.ManageBrowsers
+                                ? 'New picture every ' + s.PictureSeconds + ' sec'
+                                : 'Each browser decides',
+                            Night: s.DimAtNight ? s.NightBrightness + '%' : 'Off',
+                            NightNote: s.DimAtNight ? s.NightStart + ' to ' + s.NightEnd : s.Brightness + '% all day',
+                            Black: s.BlackScreen ? s.BlackStart : 'Off',
+                            BlackNote: s.BlackScreen ? 'Until ' + s.BlackEnd : 'Pictures all night'
+                        };
+                        all('[data-tile]').forEach(node => {
+                            node.textContent = tiles[node.dataset.tile];
+                        });
+                        get('BlockedNote').textContent = kidsOnly()
+                            ? 'Kept out from ' + s.KidsStart + ' to ' + s.KidsEnd + '. They can appear at other times.'
+                            : s.BlockPicturesFor === 'Kids'
+                              ? "Children's hours are off, so these are kept out all day."
+                              : 'Never shown, at any time of day. A title comes back if its picture is replaced.';
+                        get('Save').hidden = JSON.stringify(s) === JSON.stringify(saved);
+
+                        get('Time').textContent = timeText(minute);
+                        get('Minute').value = minute;
+                        get('Now').textContent = now.black
+                            ? 'Black screen'
+                            : (now.limit < 0 ? 'No limit' : 'Up to ' + ratingName(now.limit)) +
+                              ', ' +
+                              now.bright +
+                              '% brightness';
+                        const pen = form.querySelector('.band canvas').getContext('2d');
+                        for (let m = 0; m < 1440; m++) {
+                            const then = at(m);
+                            pen.fillStyle = then.black
+                                ? '#050608'
+                                : then.dim
+                                  ? '#6d6bd6'
+                                  : then.kids
+                                    ? '#3ddc84'
+                                    : '#00a4dc';
+                            pen.fillRect(m, 0, 1, 1);
+                        }
+
+                        get('Tv').style.filter = 'brightness(' + now.bright / 100 + ')';
+                        if (painter) painter.paint(screen, s, minute);
+                        askForPool();
+                        const key = JSON.stringify([s.HiddenTitles, s.BlockedPictures, s.ArrowKeys]);
+                        if (key !== listsKey) {
+                            listsKey = key;
+                            drawLists();
+                        }
+                    }
+
+                    /** Fills a box with buttons, one for each entry: value, name and an optional note. */
+                    function choices(box, entries, click) {
+                        form.querySelector(box).replaceChildren(
+                            ...entries.map(function ([value, name, note]) {
+                                const b = make('button', { type: 'button', onclick: () => click(value) });
+                                b.dataset.value = value;
+                                if (note)
+                                    b.append(make('b', { textContent: name }), make('small', { textContent: note }));
+                                else b.textContent = name;
+                                return b;
+                            })
+                        );
+                    }
+
+                    choices('[data-pick=MaxAge]', ratings, value => change({ MaxAge: value }));
+                    choices('[data-pick=Transition]', effects, function (value) {
+                        change({ Transition: value });
+                        advance(1);
+                    });
+                    choices(
+                        '[data-pick=BlockPicturesFor]',
+                        [
+                            ['Everyone', 'Everyone'],
+                            ['Kids', "Children's hours"]
+                        ],
+                        value => change({ BlockPicturesFor: value })
+                    );
+                    form.querySelector('[data-key=KidsMaxAge]').append(
+                        ...ratings.slice(0, 4).map(r => new Option(r[1], r[0]))
+                    );
+
+                    all('[data-key]').forEach(input =>
+                        input.addEventListener('input', function () {
+                            const key = input.dataset.key;
+                            if (input.type === 'checkbox') return change({ [key]: input.checked });
+                            if (key === 'TitleStyle' || key === 'TitleEntrance') return change({ [key]: input.value });
+                            if (!input.value) return undefined; // half-typed: keep the last value until it is complete
+                            return change({
+                                [key]:
+                                    input.type === 'time'
+                                        ? input.value
+                                        : Math.round(Number(input.value) * (input.dataset.per || 1))
+                            });
+                        })
+                    );
+                    get('Minute').addEventListener('input', event => {
+                        minute = Number(event.target.value);
+                        draw();
+                    });
+
+                    // ---- Loading and saving
+
+                    /** Makes a separate copy of the settings. */
+                    const copy = value => JSON.parse(JSON.stringify(value));
+
+                    /** Tells when a screensaver last ran, as a sign that the filter works. */
+                    function showLastRun() {
+                        ApiClient.fetch({ url: ApiClient.getUrl('ScreensaverAgeFilter/LastRun'), type: 'GET' })
+                            .then(function (response) {
+                                return response.status === 200 ? response.json() : null;
+                            })
+                            .then(function (last) {
+                                get('Status').classList.toggle('ran', !!last);
+                                get('Status').textContent = last
+                                    ? 'Last ran ' +
+                                      new Date(last.Time).toLocaleString([], {
+                                          dateStyle: 'medium',
+                                          timeStyle: 'short'
+                                      }) +
+                                      '. ' +
+                                      last.Allowed +
+                                      ' of ' +
+                                      last.Checked +
+                                      ' titles allowed.'
+                                    : 'Has not run since the server started.';
+                            })
+                            .catch(function () {
+                                get('Status').textContent = 'Could not check when it last ran.';
+                            });
+                    }
+
+                    page.addEventListener('pageshow', function () {
+                        const clock = new Date();
+                        minute = clock.getHours() * 60 + clock.getMinutes();
+                        if (!painter) get('Count').textContent = 'Reload Jellyfin to see the preview.';
+                        Dashboard.showLoadingMsg();
+                        ApiClient.getPluginConfiguration(pluginId)
+                            .then(function (config) {
+                                saved = config;
+                                s = copy(config);
+                                listsKey = null;
+                                draw();
+                                advance(1);
+                            })
+                            .catch(function () {
+                                Dashboard.alert('The settings could not be loaded. Please reload the page.');
+                            })
+                            .finally(function () {
+                                Dashboard.hideLoadingMsg();
+                            });
+                        ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')).then(function (folders) {
+                            choices(
+                                '[data-chips=HiddenLibraries]',
+                                folders
+                                    .filter(
+                                        f =>
+                                            !f.CollectionType ||
+                                            ['movies', 'tvshows', 'music', 'mixed'].includes(f.CollectionType)
+                                    )
+                                    .map(f => [f.ItemId, f.Name]),
+                                value => toggle('HiddenLibraries', value)
+                            );
+                            if (s) draw();
+                        });
+                        ApiClient.getGenres(ApiClient.getCurrentUserId(), {
+                            IncludeItemTypes: 'Movie,Series',
+                            Recursive: true,
+                            SortBy: 'SortName'
+                        }).then(function (result) {
+                            choices(
+                                '[data-chips=HiddenGenres]',
+                                result.Items.map(g => [g.Name, g.Name]),
+                                value => toggle('HiddenGenres', value)
+                            );
+                            if (s) draw();
+                        });
+                        loadRecent();
+                        showLastRun();
+                    });
+
+                    /** Adds an entry to a list setting, or takes it out if it is there. */
+                    const toggle = (key, value) => (s[key].includes(value) ? remove(key, value) : add(key, value));
+
+                    get('Discard').addEventListener('click', function () {
+                        get('Undo').hidden = true;
+                        s = copy(saved);
+                        document.activeElement.blur();
+                        draw();
+                    });
+
+                    form.addEventListener('submit', function (event) {
+                        event.preventDefault();
+                        if (!s) return;
+                        const changed = copy(s);
+                        Dashboard.showLoadingMsg();
+                        ApiClient.getPluginConfiguration(pluginId)
+                            .then(function (config) {
+                                // Keep what was blocked from a screen while this page was open.
+                                ['BlockedPictures', 'HiddenTitles'].forEach(function (key) {
+                                    changed[key] = changed[key].concat(
+                                        config[key].filter(x => !saved[key].includes(x) && !changed[key].includes(x))
+                                    );
+                                });
+                                return ApiClient.updatePluginConfiguration(pluginId, changed);
+                            })
+                            .then(function (result) {
+                                saved = changed;
+                                s = copy(changed);
+                                draw();
+                                Dashboard.processPluginConfigurationUpdateResult(result);
+                            })
+                            .catch(function () {
+                                Dashboard.hideLoadingMsg();
+                                Dashboard.alert('The settings were not saved. Please try again.');
+                            });
+                    });
+                })();
+            </script>
+        </div>
+    </body>
+</html>
